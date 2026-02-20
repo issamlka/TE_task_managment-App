@@ -14,7 +14,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->statefulApi();
         $middleware->alias([
-            'role' => \App\Http\Middleware\RoleMiddleware::class, // 👈 add this
+            'role' => \App\Http\Middleware\RoleMiddleware::class,
+        ]);
+        $middleware->validateCsrfTokens(except: [
+            'api/*', // 👈 disable CSRF for all API routes
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
