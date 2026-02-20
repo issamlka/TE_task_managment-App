@@ -3,6 +3,8 @@ import { useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard"; // 👈 add this
+import Admin from "./pages/Admin"; // 👈 add this
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -30,11 +32,19 @@ export default function App() {
           path="/dashboard"
           element={
             <ProtectedRoute>
-              <div>Dashboard — coming soon</div>
+              <Dashboard />
             </ProtectedRoute>
           }
         />
-
+        {/* 👇 admin only route */}
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute requiredRole="admin">
+              <Admin />
+            </ProtectedRoute>
+          }
+        />
         {/* catch all — redirect to login */}
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
