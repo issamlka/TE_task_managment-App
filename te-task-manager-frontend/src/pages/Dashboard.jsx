@@ -76,7 +76,12 @@ export default function Dashboard() {
         <div style={styles.tasksSection}>
           <div style={styles.taskHeader}>
             <h3 style={styles.taskTitle}>My Tasks</h3>
-            <button style={styles.newTaskButton}>+ New Task</button>
+            <button
+              style={styles.newTaskButton}
+              onClick={() => navigate("/tasks")}
+            >
+              View All Tasks
+            </button>
           </div>
           <p style={styles.noTasks}>No tasks yet. Create your first task!</p>
         </div>
