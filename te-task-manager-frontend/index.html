@@ -2,12 +2,41 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>te-task-manager-frontend</title>
+    <title>TE Task Manager</title>
+    <link href="/assets/css/app.min.css" rel="stylesheet" type="text/css" />
+    <link href="/assets/css/icons.min.css" rel="stylesheet" type="text/css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
   </head>
-  <body>
+  <style>
+    * {
+      font-family: "Poppins", sans-serif;
+    }
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0px 1000px #ffffff inset;
+      box-shadow: 0 0 0px 1000px #ffffff inset;
+      -webkit-text-fill-color: #111827;
+      transition: background-color 5000s ease-in-out 0s;
+    }
+  </style>
+  <body data-sidebar="hidden">
     <div id="root"></div>
+
+    <!-- Vendor JS -->
+    <script src="/assets/libs/jquery/jquery.min.js"></script>
+    <script src="/assets/libs/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="/assets/libs/simplebar/simplebar.min.js"></script>
+    <script src="/assets/libs/node-waves/waves.min.js"></script>
+    <script src="/assets/libs/feather-icons/feather.min.js"></script>
+
+    <!-- App JS -->
+    <script src="/assets/js/app.js"></script>
+
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

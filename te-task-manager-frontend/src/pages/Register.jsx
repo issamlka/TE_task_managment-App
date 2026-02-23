@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import theme from "../theme";
 
 export default function Register() {
   const [name, setName] = useState("");
@@ -127,7 +128,7 @@ const styles = {
     backgroundColor: "#ffffff",
     padding: "2rem",
     borderRadius: "8px",
-    boxShadow: "0 2px 10px rgba(0,0,0,0.1)",
+    boxShadow: `0 2px 10px ${theme.primary}33`,
     width: "100%",
     maxWidth: "400px",
   },
@@ -161,15 +162,17 @@ const styles = {
   input: {
     width: "100%",
     padding: "0.625rem",
-    border: "1px solid #d1d5db",
+    border: "1px solid #c5c5c5",
     borderRadius: "4px",
     fontSize: "1rem",
     boxSizing: "border-box",
+    backgroundColor: "#ffffff",
+    color: "black",
   },
   button: {
     width: "100%",
     padding: "0.75rem",
-    backgroundColor: "#2563eb",
+    backgroundColor: theme.primary,
     color: "#ffffff",
     border: "none",
     borderRadius: "4px",
@@ -183,7 +186,7 @@ const styles = {
     color: "#6b7280",
   },
   loginLink: {
-    color: "#2563eb",
+    color: theme.primary,
     cursor: "pointer",
     fontWeight: "500",
   },

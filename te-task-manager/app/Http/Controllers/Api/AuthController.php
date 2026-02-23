@@ -88,4 +88,59 @@ class AuthController extends Controller
     {
         return response()->json(User::all());
     }
+
+    public function createUser(Request $request)
+    {
+        $request->validate([
+            'name'     => 'required|string',
+            'email'    => 'required|email|unique:users',
+            'password' => 'required|min:6',
+            'role'     => 'required|in:admin,user',
+        ]);
+
+        $user = User::create([
+            'name'     => $request->name,
+            'email'    => $request->email,
+            'password' => bcrypt($request->password),
+            'role'     => $request->role,
+        ]);
+
+        return response()->json($user, 201);
+    }
+
+    public function updateUser(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+
+        $request->validate([
+            'name'  => 'required|string',
+            'email' => 'required|email|unique:users,email,' . $id,
+            'role'  => 'required|in:admin,user',
+        ]);
+
+        $user->update([
+            'name'  => $request->name,
+            'email' => $request->email,
+            'role'  => $request->role,
+        ]);
+
+        if ($request->password) {
+            $user->update(['password' => bcrypt($request->password)]);
+        }
+
+        return response()->json($user);
+    }
+
+    public function deleteUser(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+
+        // prevent admin from deleting themselves
+        if ($user->id === $request->user()->id) {
+            return response()->json(['message' => 'You cannot delete yourself.'], 403);
+        }
+
+        $user->delete();
+        return response()->json(['message' => 'User deleted.']);
+    }
 }

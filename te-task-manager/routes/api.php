@@ -23,4 +23,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
 Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::get('/admin/users', [AuthController::class, 'users']);
+    Route::post('/admin/users', [AuthController::class, 'createUser']);
+    Route::put('/admin/users/{id}', [AuthController::class, 'updateUser']);
+    Route::delete('/admin/users/{id}', [AuthController::class, 'deleteUser']);
 });

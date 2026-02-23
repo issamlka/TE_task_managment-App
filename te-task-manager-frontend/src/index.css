@@ -22,10 +22,20 @@ a:hover {
   color: #535bf2;
 }
 
-body {
+/* FIXED: Remove flex properties that constrain the layout */
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
   margin: 0;
-  display: flex;
-  place-items: center;
+  padding: 0;
+}
+
+body {
+  /* Remove these lines that were causing issues */
+  /* display: flex; */
+  /* place-items: center; */
   min-width: 320px;
   min-height: 100vh;
 }
@@ -65,4 +75,9 @@ button:focus-visible {
   button {
     background-color: #f9f9f9;
   }
+}
+
+/* Add this to ensure everything uses border-box */
+* {
+  box-sizing: border-box;
 }

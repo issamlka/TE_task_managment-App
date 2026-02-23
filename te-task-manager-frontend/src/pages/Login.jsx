@@ -42,7 +42,7 @@ export default function Login() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               style={styles.input}
-              placeholder="john@example.com"
+              placeholder="Enter your email"
               required
             />
           </div>
@@ -54,7 +54,7 @@ export default function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               style={styles.input}
-              placeholder="••••••••"
+              placeholder="Enter your password"
               required
             />
           </div>
@@ -124,15 +124,17 @@ const styles = {
   input: {
     width: "100%",
     padding: "0.625rem",
-    border: "1px solid #d1d5db",
+    border: "1px solid #b3b3b3",
     borderRadius: "4px",
     fontSize: "1rem",
     boxSizing: "border-box",
+    backgroundColor: "#ffffff",
+    color: "black",
   },
   button: {
     width: "100%",
     padding: "0.75rem",
-    backgroundColor: "#2563eb",
+    backgroundColor: "rgb(248, 65, 19)",
     color: "#ffffff",
     border: "none",
     borderRadius: "4px",
@@ -146,7 +148,7 @@ const styles = {
     color: "#6b7280",
   },
   registerLink: {
-    color: "#2563eb",
+    color: "rgb(248, 65, 19)",
     cursor: "pointer",
     fontWeight: "500",
   },

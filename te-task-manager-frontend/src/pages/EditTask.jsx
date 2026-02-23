@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
+import Navbar from "../components/Navbar";
 
 export default function EditTask() {
   const { user } = useAuth();
@@ -96,20 +97,7 @@ export default function EditTask() {
   return (
     <div style={styles.container}>
       {/* Navbar */}
-      <nav style={styles.navbar}>
-        <h1 style={styles.navTitle}>TE Task Manager</h1>
-        <div style={styles.navRight}>
-          <span style={styles.navUser}>
-            {user?.name} — {user?.role}
-          </span>
-          <button
-            style={styles.navButton}
-            onClick={() => navigate(`/tasks/${id}`)}
-          >
-            Back to Task
-          </button>
-        </div>
-      </nav>
+      <Navbar />
 
       {/* Form */}
       <div style={styles.content}>

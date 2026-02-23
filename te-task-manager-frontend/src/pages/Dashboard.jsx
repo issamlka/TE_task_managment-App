@@ -1,33 +1,39 @@
+import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
+import Navbar from "../components/Navbar";
+import api from "../api/axios";
 
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const [stats, setStats] = useState({
+    total: 0,
+    ongoing: 0,
+    closed: 0,
+    onHold: 0,
+  });
 
-  const handleLogout = async () => {
-    await logout();
-    navigate("/login");
-  };
+  useEffect(() => {
+    api.get("/tasks").then((response) => {
+      const tasks = response.data;
+      setStats({
+        total: tasks.length,
+        ongoing: tasks.filter((t) => t.status === "ongoing").length,
+        closed: tasks.filter((t) => t.status === "closed").length,
+        onHold: tasks.filter((t) => t.status === "on hold").length,
+      });
+    });
+  }, []);
 
   return (
     <div style={styles.container}>
       {/* Navbar */}
-      <nav style={styles.navbar}>
-        <h1 style={styles.navTitle}>TE Task Manager</h1>
-        <div style={styles.navRight}>
-          <span style={styles.navUser}>
-            {user?.name} — {user?.role}
-          </span>
-          <button style={styles.logoutButton} onClick={handleLogout}>
-            Logout
-          </button>
-        </div>
-      </nav>
+      <Navbar />
 
       {/* Main content */}
       <div style={styles.content}>
-        <h2 style={styles.welcome}>Welcome back, {user?.name}! 👋</h2>
+        <h2 style={styles.welcome}>Welcome back, {user?.name}! </h2>
 
         {/* Role badge */}
         <span
@@ -39,19 +45,19 @@ export default function Dashboard() {
         {/* Stats cards */}
         <div style={styles.cards}>
           <div style={styles.card}>
-            <h3 style={styles.cardNumber}>0</h3>
+            <h3 style={styles.cardNumber}>{stats.total}</h3>
             <p style={styles.cardLabel}>Total Tasks</p>
           </div>
           <div style={styles.card}>
-            <h3 style={styles.cardNumber}>0</h3>
+            <h3 style={styles.cardNumber}>{stats.ongoing}</h3>
             <p style={styles.cardLabel}>Ongoing</p>
           </div>
           <div style={styles.card}>
-            <h3 style={styles.cardNumber}>0</h3>
+            <h3 style={styles.cardNumber}>{stats.closed}</h3>
             <p style={styles.cardLabel}>Closed</p>
           </div>
           <div style={styles.card}>
-            <h3 style={styles.cardNumber}>0</h3>
+            <h3 style={styles.cardNumber}>{stats.onHold}</h3>
             <p style={styles.cardLabel}>On Hold</p>
           </div>
         </div>
@@ -95,36 +101,7 @@ const styles = {
     minHeight: "100vh",
     backgroundColor: "#f3f4f6",
   },
-  navbar: {
-    backgroundColor: "#2563eb",
-    padding: "1rem 2rem",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  navTitle: {
-    color: "#ffffff",
-    margin: 0,
-    fontSize: "1.25rem",
-  },
-  navRight: {
-    display: "flex",
-    alignItems: "center",
-    gap: "1rem",
-  },
-  navUser: {
-    color: "#bfdbfe",
-    fontSize: "0.9rem",
-  },
-  logoutButton: {
-    backgroundColor: "transparent",
-    color: "#ffffff",
-    border: "1px solid #ffffff",
-    padding: "0.4rem 1rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-  },
+
   content: {
     padding: "2rem",
     maxWidth: "1200px",
@@ -169,7 +146,7 @@ const styles = {
   },
   cardNumber: {
     fontSize: "2rem",
-    color: "#2563eb",
+    color: "#fb451c",
     margin: "0 0 0.25rem 0",
   },
   cardLabel: {
@@ -218,7 +195,7 @@ const styles = {
     color: "#111827",
   },
   newTaskButton: {
-    backgroundColor: "#2563eb",
+    backgroundColor: "#eb4325",
     color: "#ffffff",
     border: "none",
     padding: "0.6rem 1.25rem",

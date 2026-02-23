@@ -2,9 +2,10 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
+import Navbar from "../components/Navbar";
 
 export default function TaskDetail() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const { id } = useParams();
   const [task, setTask] = useState(null);
@@ -24,11 +25,6 @@ export default function TaskDetail() {
         setLoading(false);
       });
   }, [id]);
-
-  const handleLogout = async () => {
-    await logout();
-    navigate("/login");
-  };
 
   const handleDelete = async () => {
     if (!window.confirm("Are you sure you want to delete this task?")) return;
@@ -55,20 +51,7 @@ export default function TaskDetail() {
   return (
     <div style={styles.container}>
       {/* Navbar */}
-      <nav style={styles.navbar}>
-        <h1 style={styles.navTitle}>TE Task Manager</h1>
-        <div style={styles.navRight}>
-          <span style={styles.navUser}>
-            {user?.name} — {user?.role}
-          </span>
-          <button style={styles.navButton} onClick={() => navigate("/tasks")}>
-            Back to Tasks
-          </button>
-          <button style={styles.logoutButton} onClick={handleLogout}>
-            Logout
-          </button>
-        </div>
-      </nav>
+      <Navbar />
 
       <div style={styles.content}>
         {error && <p style={styles.error}>{error}</p>}
