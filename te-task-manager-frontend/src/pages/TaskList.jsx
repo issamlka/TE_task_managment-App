@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
+import theme from "../theme";
 
 export default function TaskList() {
   const { user } = useAuth();
@@ -10,12 +11,18 @@ export default function TaskList() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [editingCell, setEditingCell] = useState(null); // { taskId, field }
+  const [editingCell, setEditingCell] = useState(null);
   const [editingValue, setEditingValue] = useState("");
   const [allUsers, setAllUsers] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // data table state
+  const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 10;
+
   const [form, setForm] = useState({
     title: "",
     ticket_id: "",
@@ -34,7 +41,12 @@ export default function TaskList() {
   useEffect(() => {
     api
       .get("/tasks")
-      .then((response) => setTasks(response.data))
+      .then((response) => {
+        const sorted = response.data.sort(
+          (a, b) => new Date(b.created_at) - new Date(a.created_at),
+        );
+        setTasks(sorted);
+      })
       .catch(() => setError("Failed to load tasks."))
       .finally(() => setLoading(false));
 
@@ -43,6 +55,32 @@ export default function TaskList() {
       .then((response) => setAllUsers(response.data))
       .catch(() => {});
   }, []);
+
+  // filtered tasks based on search
+  const filtered = tasks.filter((task) => {
+    const q = search.toLowerCase();
+    return (
+      task.title?.toLowerCase().includes(q) ||
+      task.ticket_id?.toLowerCase().includes(q) ||
+      task.shift?.toLowerCase().includes(q) ||
+      task.priority?.toLowerCase().includes(q) ||
+      task.status?.toLowerCase().includes(q) ||
+      task.assignees?.some((a) => a.name.toLowerCase().includes(q)) ||
+      task.supporters?.some((s) => s.name.toLowerCase().includes(q))
+    );
+  });
+
+  // pagination
+  const totalPages = Math.ceil(filtered.length / rowsPerPage);
+  const paginated = filtered.slice(
+    (currentPage - 1) * rowsPerPage,
+    currentPage * rowsPerPage,
+  );
+
+  const handleSearch = (e) => {
+    setSearch(e.target.value);
+    setCurrentPage(1);
+  };
 
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this task?")) return;
@@ -79,7 +117,10 @@ export default function TaskList() {
     try {
       await api.post("/tasks", form);
       const refreshed = await api.get("/tasks");
-      setTasks(refreshed.data);
+      const sorted = refreshed.data.sort(
+        (a, b) => new Date(b.created_at) - new Date(a.created_at),
+      );
+      setTasks(sorted);
       setShowModal(false);
     } catch (err) {
       const errors = err.response?.data?.errors;
@@ -100,9 +141,7 @@ export default function TaskList() {
     setForm({ ...form, [field]: selected });
   };
 
-  // Start editing a cell
   const startEdit = (task, field) => {
-    // only admin or creator can edit
     if (user?.role !== "admin" && task.created_by !== user?.id) return;
 
     let value;
@@ -110,11 +149,7 @@ export default function TaskList() {
       value = task.assignees.map((a) => a.id);
     } else if (field === "supporters") {
       value = task.supporters.map((s) => s.id);
-    } else if (
-      field === "debut_date" ||
-      field === "end_date" ||
-      field === "due_date"
-    ) {
+    } else if (["debut_date", "end_date", "due_date"].includes(field)) {
       const raw = task[field];
       value = raw ? raw.split("T")[0] : "";
     } else {
@@ -125,11 +160,9 @@ export default function TaskList() {
     setEditingValue(value);
   };
 
-  // Save the edited cell
   const saveEdit = async (task) => {
     const field = editingCell.field;
 
-    // build the update payload — send the full task data with the one field changed
     const payload = {
       title: task.title,
       ticket_id: task.ticket_id,
@@ -145,14 +178,15 @@ export default function TaskList() {
       supporters: task.supporters.map((s) => s.id),
     };
 
-    // override the field being edited
     payload[field] = editingValue;
 
     try {
-      const response = await api.put(`/tasks/${task.id}`, payload);
-      // refresh tasks from server to get updated relations
+      await api.put(`/tasks/${task.id}`, payload);
       const refreshed = await api.get("/tasks");
-      setTasks(refreshed.data);
+      const sorted = refreshed.data.sort(
+        (a, b) => new Date(b.created_at) - new Date(a.created_at),
+      );
+      setTasks(sorted);
     } catch {
       alert("Failed to save changes.");
     }
@@ -172,7 +206,6 @@ export default function TaskList() {
   const canEdit = (task) =>
     user?.role === "admin" || task.created_by === user?.id;
 
-  // Render a cell — if being edited show input, otherwise show value
   const renderCell = (task, field, displayValue) => {
     if (!isEditing(task.id, field)) {
       return (
@@ -186,7 +219,6 @@ export default function TaskList() {
       );
     }
 
-    // Text input fields
     if (["title", "ticket_id"].includes(field)) {
       return (
         <input
@@ -199,12 +231,11 @@ export default function TaskList() {
             if (e.key === "Enter") saveEdit(task);
             if (e.key === "Escape") cancelEdit();
           }}
-          style={styles.inlineInput}
+          style={{ ...styles.inlineInput, textAlign: "center" }}
         />
       );
     }
 
-    // Date fields
     if (["debut_date", "end_date", "due_date"].includes(field)) {
       return (
         <input
@@ -217,12 +248,16 @@ export default function TaskList() {
             if (e.key === "Enter") saveEdit(task);
             if (e.key === "Escape") cancelEdit();
           }}
-          style={styles.inlineInput}
+          style={{
+            ...styles.inlineInput,
+            textAlign: "center",
+            fontSize: "0.75rem",
+            padding: "0.1rem 0.1rem",
+          }}
         />
       );
     }
 
-    // Dropdown fields
     if (["shift", "priority", "status"].includes(field)) {
       const options = {
         shift: ["morning", "afternoon", "night"],
@@ -236,7 +271,7 @@ export default function TaskList() {
           onChange={(e) => setEditingValue(e.target.value)}
           onBlur={() => saveEdit(task)}
           onKeyDown={(e) => e.key === "Escape" && cancelEdit()}
-          style={styles.inlineSelect}
+          style={{ ...styles.inlineSelect, textAlign: "center" }}
         >
           {options[field].map((opt) => (
             <option key={opt} value={opt}>
@@ -247,37 +282,23 @@ export default function TaskList() {
       );
     }
 
-    // Multi-select for assignees and supporters
     if (["assignees", "supporters"].includes(field)) {
       return (
-        <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-          <select
-            autoFocus
-            multiple
-            value={editingValue}
-            onChange={(e) => {
-              const selected = Array.from(e.target.selectedOptions, (o) =>
-                Number(o.value),
-              );
-              setEditingValue(selected);
-            }}
-            style={{ ...styles.inlineSelect, height: "100px" }}
-          >
-            {allUsers.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
-          <div style={{ display: "flex", gap: "4px" }}>
-            <button style={styles.saveBtn} onMouseDown={() => saveEdit(task)}>
-              Save
-            </button>
-            <button style={styles.cancelBtn} onMouseDown={cancelEdit}>
-              Cancel
-            </button>
-          </div>
-        </div>
+        <select
+          autoFocus
+          value={editingValue[0] || ""}
+          onChange={(e) => setEditingValue([Number(e.target.value)])}
+          onBlur={() => saveEdit(task)}
+          onKeyDown={(e) => e.key === "Escape" && cancelEdit()}
+          style={{ ...styles.inlineSelect, textAlign: "center" }}
+        >
+          <option value="">— None —</option>
+          {allUsers.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name}
+            </option>
+          ))}
+        </select>
       );
     }
 
@@ -298,12 +319,11 @@ export default function TaskList() {
 
   return (
     <div style={styles.container}>
-      {/* Navbar */}
       <Navbar />
 
       <div style={styles.content}>
         <div style={styles.header}>
-          <h2 style={styles.title}>Tasks</h2>
+          <h2 style={styles.title}></h2>
           <button style={styles.newButton} onClick={openCreateModal}>
             + New Task
           </button>
@@ -318,27 +338,47 @@ export default function TaskList() {
             <p>No tasks found. Create your first task!</p>
           </div>
         ) : (
-          <>
-            <div style={styles.tableContainer}>
-              <table style={styles.table}>
-                <thead>
-                  <tr style={styles.tableHead}>
-                    <th style={styles.th}>Task Id</th>
-                    <th style={styles.th}>Title</th>
-                    <th style={styles.th}>Debut Date</th>
-                    <th style={styles.th}>End Date</th>
-                    <th style={styles.th}>Ticket ID</th>
-                    <th style={styles.th}>Shift</th>
-                    <th style={styles.th}>Priority</th>
-                    <th style={styles.th}>Status</th>
-                    <th style={styles.th}>Assigned To</th>
-                    <th style={styles.th}>Supporters</th>
-                    <th style={styles.th}>Due Date</th>
-                    <th style={styles.th}>Actions</th>
+          <div style={styles.tableContainer}>
+            {/* Search toolbar */}
+            <div style={styles.tableToolbar}>
+              <span style={styles.totalCount}>
+                {filtered.length} task{filtered.length !== 1 ? "s" : ""}
+              </span>
+              <input
+                type="text"
+                placeholder="Search by title, ticket, status, priority..."
+                value={search}
+                onChange={handleSearch}
+                style={styles.searchInput}
+              />
+            </div>
+
+            <table style={styles.table}>
+              <thead>
+                <tr style={styles.tableHead}>
+                  <th style={styles.th}>Task Id</th>
+                  <th style={styles.th}>Title</th>
+                  <th style={styles.th}>Debut Date</th>
+                  <th style={styles.th}>End Date</th>
+                  <th style={styles.th}>Ticket ID</th>
+                  <th style={styles.th}>Shift</th>
+                  <th style={styles.th}>Priority</th>
+                  <th style={styles.th}>Status</th>
+                  <th style={styles.th}>Assigned To</th>
+                  <th style={styles.th}>Supporters</th>
+                  <th style={styles.th}>Due Date</th>
+                  <th style={styles.th}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginated.length === 0 ? (
+                  <tr>
+                    <td colSpan="12" style={styles.noData}>
+                      No tasks match your search.
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {tasks.map((task) => (
+                ) : (
+                  paginated.map((task) => (
                     <tr
                       key={task.id}
                       style={{
@@ -409,7 +449,7 @@ export default function TaskList() {
                         {renderCell(
                           task,
                           "assignees",
-                          task.assignees.map((a) => a.name).join(", "),
+                          task.assignees.map((a) => a.name).join(", ") || "—",
                         )}
                       </td>
 
@@ -437,35 +477,63 @@ export default function TaskList() {
                           >
                             View
                           </button>
-                          {canEdit(task) && (
-                            <>
-                              {/*
-                            <button
-                            style={styles.editButton}
-                            onClick={() =>
-                                navigate(`/tasks/${task.id}/edit`)
-                            }
-                            >
-                            Edit
-                            </button>
-
-                            <button
-                            style={styles.deleteButton}
-                            onClick={() => handleDelete(task.id)}
-                            >
-                            Delete
-                            </button>
-                            */}
-                            </>
-                          )}
                         </div>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
+                  ))
+                )}
+              </tbody>
+            </table>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div style={styles.pagination}>
+                <button
+                  style={{
+                    ...styles.pageBtn,
+                    opacity: currentPage === 1 ? 0.4 : 1,
+                    cursor: currentPage === 1 ? "default" : "pointer",
+                  }}
+                  onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                  disabled={currentPage === 1}
+                >
+                  ← Prev
+                </button>
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                  (page) => (
+                    <button
+                      key={page}
+                      style={{
+                        ...styles.pageBtn,
+                        backgroundColor:
+                          currentPage === page ? theme.primary : "#ffffff",
+                        color: currentPage === page ? "#ffffff" : "#374151",
+                        border: `1px solid ${currentPage === page ? theme.primary : "#d1d5db"}`,
+                      }}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  ),
+                )}
+
+                <button
+                  style={{
+                    ...styles.pageBtn,
+                    opacity: currentPage === totalPages ? 0.4 : 1,
+                    cursor: currentPage === totalPages ? "default" : "pointer",
+                  }}
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(p + 1, totalPages))
+                  }
+                  disabled={currentPage === totalPages}
+                >
+                  Next →
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </div>
 
@@ -674,34 +742,6 @@ export default function TaskList() {
 
 const styles = {
   container: { minHeight: "100vh", backgroundColor: "#f3f4f6" },
-  navbar: {
-    backgroundColor: "#eb4d25",
-    padding: "1rem 2rem",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  navTitle: { color: "#ffffff", margin: 0, fontSize: "1.25rem" },
-  navRight: { display: "flex", alignItems: "center", gap: "1rem" },
-  navUser: { color: "#bfdbfe", fontSize: "0.9rem" },
-  navButton: {
-    backgroundColor: "transparent",
-    color: "#ffffff",
-    border: "1px solid #ffffff",
-    padding: "0.4rem 1rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-  },
-  logoutButton: {
-    backgroundColor: "transparent",
-    color: "#ffffff",
-    border: "1px solid #ffffff",
-    padding: "0.4rem 1rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-  },
   content: { padding: "2rem", maxWidth: "1400px", margin: "0 auto" },
   header: {
     display: "flex",
@@ -711,7 +751,7 @@ const styles = {
   },
   title: { color: "#111827", margin: 0 },
   newButton: {
-    backgroundColor: "#eb5625",
+    backgroundColor: theme.primary,
     color: "#ffffff",
     border: "none",
     padding: "0.6rem 1.25rem",
@@ -719,7 +759,6 @@ const styles = {
     cursor: "pointer",
     fontSize: "0.9rem",
   },
-  hint: { color: "#6b7280", fontSize: "0.85rem", marginBottom: "1rem" },
   error: {
     backgroundColor: "#fee2e2",
     color: "#dc2626",
@@ -731,25 +770,47 @@ const styles = {
     textAlign: "center",
     color: "#878787",
     padding: "3rem",
-    fontSize: "1.5rem", // Makes text bigger
-    fontWeight: "500", // Slightly bolder (optional)
+    fontSize: "20px",
+    fontWeight: "500",
   },
   empty: {
     textAlign: "center",
     color: "#cbcbcb",
-    padding: "4rem", // Increased padding
+    padding: "4rem",
     backgroundColor: "#ffffff",
     borderRadius: "8px",
     boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-    fontSize: "1.5rem", // Makes text bigger
-    maxWidth: "600px", // Limits width so it doesn't get too wide
-    margin: "2rem auto", // Centers the block horizontally with auto margins
+    fontSize: "1.5rem",
+    maxWidth: "600px",
+    margin: "2rem auto",
   },
   tableContainer: {
     backgroundColor: "#ffffff",
     borderRadius: "8px",
     boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
     overflow: "auto",
+  },
+  tableToolbar: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "1rem 1.5rem",
+    borderBottom: "1px solid #e5e7eb",
+  },
+  totalCount: {
+    fontSize: "0.9rem",
+    color: "#6b7280",
+  },
+  searchInput: {
+    backgroundColor: "#f9fafb",
+    color: "#000000",
+    padding: "0.5rem 1rem",
+    border: "1px solid #d1d5db",
+    borderRadius: "4px",
+    fontSize: "0.9rem",
+    width: "300px",
+    boxSizing: "border-box",
+    outline: "none",
   },
   table: { width: "100%", borderCollapse: "collapse", minWidth: "1100px" },
   tableHead: { backgroundColor: "#f9fafb" },
@@ -762,27 +823,21 @@ const styles = {
     borderBottom: "1px solid #e5e7eb",
     whiteSpace: "nowrap",
   },
-  tableRow: { borderBottom: "1px solid #f3f4f6" },
+  tableRow: { borderBottom: "1px solid #f3f6f3" },
   td: {
     padding: "0.75rem 1rem",
     color: "#374151",
     fontSize: "0.9rem",
     verticalAlign: "middle",
-    textAlign: "center", // Add this line to center text horizontally
+    textAlign: "center",
+    maxWidth: "150px",
+    overflow: "hidden",
   },
-  actions: { display: "flex", gap: "0.5rem" },
+  noData: { textAlign: "center", padding: "2rem", color: "#9ca3af" },
+  actions: { display: "flex", gap: "0.5rem", justifyContent: "center" },
   viewButton: {
     backgroundColor: "#e0f2fe",
     color: "#0369a1",
-    border: "none",
-    padding: "0.3rem 0.75rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.8rem",
-  },
-  editButton: {
-    backgroundColor: "#fef3c7",
-    color: "#d97706",
     border: "none",
     padding: "0.3rem 0.75rem",
     borderRadius: "4px",
@@ -799,21 +854,28 @@ const styles = {
     fontSize: "0.8rem",
   },
   inlineInput: {
-    padding: "0.3rem 0.5rem",
-    border: "1px solid #2563eb",
+    backgroundColor: "transparent",
+    color: "black",
+    border: "1px solid #93c5fd",
+    padding: "0.1rem 0.3rem",
     borderRadius: "4px",
     fontSize: "0.9rem",
     width: "100%",
-    minWidth: "100px",
+    maxWidth: "100%",
+    minWidth: "0",
     boxSizing: "border-box",
   },
   inlineSelect: {
-    padding: "0.3rem 0.5rem",
-    border: "1px solid #2563eb",
+    backgroundColor: "transparent",
+    color: "black",
+    padding: "0.1rem 0.3rem",
     borderRadius: "4px",
     fontSize: "0.9rem",
     width: "100%",
+    maxWidth: "100%",
+    minWidth: "0",
     boxSizing: "border-box",
+    border: "1px solid #93c5fd",
   },
   saveBtn: {
     backgroundColor: "#2563eb",
@@ -840,6 +902,7 @@ const styles = {
     borderRadius: "9999px",
     fontSize: "0.75rem",
     fontWeight: "600",
+    display: "inline-block",
   },
   badgeMedium: {
     backgroundColor: "#fef3c7",
@@ -848,6 +911,7 @@ const styles = {
     borderRadius: "9999px",
     fontSize: "0.75rem",
     fontWeight: "600",
+    display: "inline-block",
   },
   badgeLow: {
     backgroundColor: "#dcfce7",
@@ -856,6 +920,7 @@ const styles = {
     borderRadius: "9999px",
     fontSize: "0.75rem",
     fontWeight: "600",
+    display: "inline-block",
   },
   badgeOngoing: {
     backgroundColor: "#dbeafe",
@@ -864,6 +929,7 @@ const styles = {
     borderRadius: "9999px",
     fontSize: "0.75rem",
     fontWeight: "600",
+    display: "inline-block",
   },
   badgeClosed: {
     backgroundColor: "#dcfce7",
@@ -872,6 +938,7 @@ const styles = {
     borderRadius: "9999px",
     fontSize: "0.75rem",
     fontWeight: "600",
+    display: "inline-block",
   },
   badgeOnHold: {
     backgroundColor: "#f3f4f6",
@@ -880,8 +947,25 @@ const styles = {
     borderRadius: "9999px",
     fontSize: "0.75rem",
     fontWeight: "600",
+    display: "inline-block",
   },
-  // Modal styles
+  pagination: {
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: "0.5rem",
+    padding: "1rem",
+    borderTop: "1px solid #e5e7eb",
+  },
+  pageBtn: {
+    padding: "0.4rem 0.75rem",
+    border: "1px solid #d1d5db",
+    borderRadius: "4px",
+    backgroundColor: "#ffffff",
+    color: "#374151",
+    cursor: "pointer",
+    fontSize: "0.85rem",
+  },
   modalOverlay: {
     position: "fixed",
     top: 0,
@@ -908,7 +992,7 @@ const styles = {
     margin: "0 0 1.5rem 0",
     fontSize: "1.5rem",
     fontWeight: "600",
-    color: "#111827",
+    color: theme.primary,
   },
   formError: {
     backgroundColor: "#fee2e2",
@@ -917,10 +1001,7 @@ const styles = {
     borderRadius: "4px",
     marginBottom: "1rem",
   },
-  field: {
-    marginBottom: "1rem",
-    flex: 1,
-  },
+  field: { marginBottom: "1rem", flex: 1 },
   label: {
     display: "block",
     marginBottom: "0.5rem",
@@ -961,11 +1042,7 @@ const styles = {
     minHeight: "100px",
     boxSizing: "border-box",
   },
-  modalRow: {
-    display: "flex",
-    gap: "1rem",
-    marginBottom: "0",
-  },
+  modalRow: { display: "flex", gap: "1rem", marginBottom: "0" },
   modalButtons: {
     display: "flex",
     gap: "1rem",
@@ -983,7 +1060,7 @@ const styles = {
     fontWeight: "500",
   },
   saveButton: {
-    backgroundColor: "#eb5625",
+    backgroundColor: theme.primary,
     color: "#ffffff",
     border: "none",
     padding: "0.6rem 1.25rem",

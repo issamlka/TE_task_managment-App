@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
+import theme from "../theme";
 
 export default function Admin() {
   const { user } = useAuth();
@@ -9,9 +10,14 @@ export default function Admin() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // data table state
+  const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 10;
+
   // modal state
   const [showModal, setShowModal] = useState(false);
-  const [editingUser, setEditingUser] = useState(null); // null = create, object = edit
+  const [editingUser, setEditingUser] = useState(null);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -28,9 +34,35 @@ export default function Admin() {
   const fetchUsers = () => {
     api
       .get("/admin/users")
-      .then((response) => setUsers(response.data))
+      .then((response) => {
+        // sort by latest created first
+        const sorted = response.data.sort(
+          (a, b) => new Date(b.created_at) - new Date(a.created_at),
+        );
+        setUsers(sorted);
+      })
       .catch(() => setError("Failed to load users."))
       .finally(() => setLoading(false));
+  };
+
+  // filtered users based on search
+  const filtered = users.filter(
+    (u) =>
+      u.name.toLowerCase().includes(search.toLowerCase()) ||
+      u.email.toLowerCase().includes(search.toLowerCase()) ||
+      u.role.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  // pagination
+  const totalPages = Math.ceil(filtered.length / rowsPerPage);
+  const paginated = filtered.slice(
+    (currentPage - 1) * rowsPerPage,
+    currentPage * rowsPerPage,
+  );
+
+  const handleSearch = (e) => {
+    setSearch(e.target.value);
+    setCurrentPage(1); // reset to page 1 on search
   };
 
   const openCreate = () => {
@@ -107,6 +139,20 @@ export default function Admin() {
           <p style={styles.loadingText}>Loading users...</p>
         ) : (
           <div style={styles.tableContainer}>
+            {/* Search bar */}
+            <div style={styles.tableToolbar}>
+              <span style={styles.totalCount}>
+                {filtered.length} user{filtered.length !== 1 ? "s" : ""}
+              </span>
+              <input
+                type="text"
+                placeholder="Search by name, email or role..."
+                value={search}
+                onChange={handleSearch}
+                style={styles.searchInput}
+              />
+            </div>
+
             <table style={styles.table}>
               <thead>
                 <tr style={styles.tableHead}>
@@ -119,14 +165,14 @@ export default function Admin() {
                 </tr>
               </thead>
               <tbody>
-                {users.length === 0 ? (
+                {paginated.length === 0 ? (
                   <tr>
                     <td colSpan="6" style={styles.noData}>
                       No users found.
                     </td>
                   </tr>
                 ) : (
-                  users.map((u) => (
+                  paginated.map((u) => (
                     <tr key={u.id} style={styles.tableRow}>
                       <td style={styles.td}>{u.id}</td>
                       <td style={styles.td}>{u.name}</td>
@@ -168,6 +214,55 @@ export default function Admin() {
                 )}
               </tbody>
             </table>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div style={styles.pagination}>
+                <button
+                  style={{
+                    ...styles.pageBtn,
+                    opacity: currentPage === 1 ? 0.4 : 1,
+                    cursor: currentPage === 1 ? "default" : "pointer",
+                  }}
+                  onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                  disabled={currentPage === 1}
+                >
+                  ← Prev
+                </button>
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                  (page) => (
+                    <button
+                      key={page}
+                      style={{
+                        ...styles.pageBtn,
+                        backgroundColor:
+                          currentPage === page ? theme.primary : "#ffffff",
+                        color: currentPage === page ? "#ffffff" : "#374151",
+                        border: `1px solid ${currentPage === page ? theme.primary : "#d1d5db"}`,
+                      }}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  ),
+                )}
+
+                <button
+                  style={{
+                    ...styles.pageBtn,
+                    opacity: currentPage === totalPages ? 0.4 : 1,
+                    cursor: currentPage === totalPages ? "default" : "pointer",
+                  }}
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(p + 1, totalPages))
+                  }
+                  disabled={currentPage === totalPages}
+                >
+                  Next →
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -264,7 +359,7 @@ const styles = {
   title: { color: "#111827", marginBottom: "0.25rem" },
   subtitle: { color: "#6b7280", margin: 0 },
   newButton: {
-    backgroundColor: "#eb5025",
+    backgroundColor: theme.primary,
     color: "#ffffff",
     border: "none",
     padding: "0.6rem 1.25rem",
@@ -285,6 +380,28 @@ const styles = {
     borderRadius: "8px",
     boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
     overflow: "hidden",
+  },
+  tableToolbar: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "1rem 1.5rem",
+    borderBottom: "1px solid #e5e7eb",
+  },
+  totalCount: {
+    fontSize: "0.9rem",
+    color: "#6b7280",
+  },
+  searchInput: {
+    backgroundColor: "#f9fafb",
+    color: "#000000",
+    padding: "0.5rem 1rem",
+    border: "1px solid #d1d5db",
+    borderRadius: "4px",
+    fontSize: "0.9rem",
+    width: "280px",
+    boxSizing: "border-box",
+    outline: "none",
   },
   table: { width: "100%", borderCollapse: "collapse" },
   tableHead: { backgroundColor: "#f9fafb" },
@@ -334,7 +451,23 @@ const styles = {
     fontSize: "0.75rem",
     fontWeight: "600",
   },
-  // Modal
+  pagination: {
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: "0.5rem",
+    padding: "1rem",
+    borderTop: "1px solid #e5e7eb",
+  },
+  pageBtn: {
+    padding: "0.4rem 0.75rem",
+    border: "1px solid #d1d5db",
+    borderRadius: "4px",
+    backgroundColor: "#ffffff",
+    color: "#374151",
+    cursor: "pointer",
+    fontSize: "0.85rem",
+  },
   modalOverlay: {
     position: "fixed",
     top: 0,
@@ -398,7 +531,7 @@ const styles = {
     fontSize: "1rem",
   },
   saveButton: {
-    backgroundColor: "#f23120",
+    backgroundColor: theme.primary,
     color: "#ffffff",
     border: "none",
     padding: "0.75rem 1.5rem",
