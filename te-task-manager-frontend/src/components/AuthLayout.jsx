@@ -1,3 +1,5 @@
+import theme from "../theme";
+
 export default function AuthLayout({ children }) {
   return (
     <div style={styles.container}>
@@ -58,7 +60,7 @@ const styles = {
     maxWidth: "500px",
   },
   rightTitle: {
-    color: "#111827",
+    color: theme.primary,
     marginBottom: "2rem",
     fontWeight: "600",
     fontSize: "1.5rem",

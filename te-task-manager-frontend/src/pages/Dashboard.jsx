@@ -33,7 +33,7 @@ export default function Dashboard() {
 
       {/* Main content */}
       <div style={styles.content}>
-        <h2 style={styles.welcome}>Welcome back, {user?.name}! </h2>
+        <h2 style={styles.welcome}>Welcome back, {user?.name} </h2>
 
         {/* Role badge */}
         <span

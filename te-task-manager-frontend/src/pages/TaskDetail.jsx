@@ -592,7 +592,7 @@ const styles = {
     margin: "0 0 1.5rem 0",
     fontSize: "1.5rem",
     fontWeight: "600",
-    color: "#111827",
+    color: theme.primary,
   },
   formError: {
     backgroundColor: "#fee2e2",

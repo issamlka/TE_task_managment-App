@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Http\Request;
+use App\Mail\TaskAssigned;
+use Illuminate\Support\Facades\Mail;
 
 class TaskController extends Controller
 {
@@ -80,6 +82,18 @@ class TaskController extends Controller
         // attach supporters to task_support pivot table
         if ($request->supporters) {
             $task->supporters()->attach($request->supporters);
+        }
+
+        // after sync assignees
+        foreach ($task->assignees as $assignee) {
+            Mail::to($assignee->email)->send(new TaskAssigned($task, $assignee));
+        }
+
+        // send email to supporters
+        if ($request->supporters) {
+            foreach ($task->supporters as $supporter) {
+                Mail::to($supporter->email)->send(new TaskAssigned($task, $supporter));
+            }
         }
 
         // return task with relationships
