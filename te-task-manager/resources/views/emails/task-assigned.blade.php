@@ -14,9 +14,13 @@
 </head>
 <body>
     <div class="card">
-        <p class="title">📋 New Task Assigned</p>
-        <p>Hello <strong>{{ $assignee->name }}</strong>,</p>
+         <p class="title">📋 New Task Assigned</p>
+    <p>Hello <strong>{{ $assignee->name }}</strong>,</p>
+    @if(isset($isSupporter) && $isSupporter)
+        <p>You have been assigned to support <strong>{{ $assigneeNames }}</strong> in this task:</p>
+    @else
         <p>A new task has been assigned to you:</p>
+    @endif
 
         <table style="width:100%; border-collapse:collapse; margin: 15px 0;">
             <tr>
@@ -34,9 +38,9 @@
                 </td>
             </tr>
             <tr style="background:#f9fafb;">
-                <td style="padding:8px; color:#6b7280;">Shift</td>
-                <td style="padding:8px;">{{ ucfirst($task->shift) }}</td>
-            </tr>
+    <td style="padding:8px; color:#6b7280;">Comment</td>
+    <td style="padding:8px;">{{ $task->comment ?? '—' }}</td>
+</tr>
             <tr>
                 <td style="padding:8px; color:#6b7280;">Due Date</td>
                 <td style="padding:8px; color:#dc2626; font-weight:bold;">

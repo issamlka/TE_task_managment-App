@@ -15,7 +15,7 @@ class SendDueSoonEmails extends Command
 
     public function handle()
     {
-        $targetDate = Carbon::today()->addDays(1)->toDateString();
+        $targetDate = Carbon::today()->addDays(2)->toDateString();
 
         $tasks = Task::with(['assignees', 'supporters'])
             ->whereDate('due_date', $targetDate)

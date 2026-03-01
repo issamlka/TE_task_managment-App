@@ -91,8 +91,9 @@ class TaskController extends Controller
 
         // send email to supporters
         if ($request->supporters) {
+            $assigneeNames = $task->assignees->pluck('name')->join(', ');
             foreach ($task->supporters as $supporter) {
-                Mail::to($supporter->email)->send(new TaskAssigned($task, $supporter));
+                Mail::to($supporter->email)->send(new TaskAssigned($task, $supporter, true, $assigneeNames));
             }
         }
 
