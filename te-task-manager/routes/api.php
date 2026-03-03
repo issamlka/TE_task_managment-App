@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\TaskController;
+use App\Http\Controllers\Api\TaskAttachmentController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']); // 👈 new
@@ -19,6 +20,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/tasks/{id}', [TaskController::class, 'show']);
     Route::put('/tasks/{id}', [TaskController::class, 'update']);
     Route::delete('/tasks/{id}', [TaskController::class, 'destroy']);
+    Route::post('/tasks/{taskId}/attachments', [TaskAttachmentController::class, 'store']);
+    Route::delete('/attachments/{id}', [TaskAttachmentController::class, 'destroy']);
+    Route::get('/attachments/{id}/download', [TaskAttachmentController::class, 'download']);
 });
 
 Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {

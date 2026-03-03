@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
+import theme from "../theme";
 import {
   layout,
   feedback,
@@ -27,10 +28,15 @@ export default function TaskDetail() {
   const [editError, setEditError] = useState("");
   const [saving, setSaving] = useState(false);
 
+  // attachments state
+  const [attachments, setAttachments] = useState([]);
+  const [uploading, setUploading] = useState(false);
+
   useEffect(() => {
     Promise.all([api.get(`/tasks/${id}`), api.get("/users")])
       .then(([taskRes, usersRes]) => {
         setTask(taskRes.data);
+        setAttachments(taskRes.data.attachments || []);
         setAllUsers(usersRes.data);
       })
       .catch(() => setError("Failed to load task."))
@@ -76,6 +82,24 @@ export default function TaskDetail() {
     }
   };
 
+  const handleDownload = async (attachmentId, fileName) => {
+    try {
+      const response = await api.get(`/attachments/${attachmentId}/download`, {
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      alert("Failed to download file.");
+    }
+  };
+
   const handleMultiSelect = (e, field) => {
     const selected = Array.from(e.target.selectedOptions, (o) =>
       Number(o.value),
@@ -93,10 +117,46 @@ export default function TaskDetail() {
     }
   };
 
+  const handleUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await api.post(`/tasks/${id}/attachments`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      setAttachments([...attachments, response.data]);
+    } catch {
+      alert("Failed to upload file.");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleDeleteAttachment = async (attachmentId) => {
+    if (!window.confirm("Are you sure you want to delete this attachment?"))
+      return;
+    try {
+      await api.delete(`/attachments/${attachmentId}`);
+      setAttachments(attachments.filter((a) => a.id !== attachmentId));
+    } catch {
+      alert("Failed to delete attachment.");
+    }
+  };
+
   const priorityBadge = (priority) => badges[priority] || badges.low;
   const statusBadge = (status) => {
     if (status === "on hold") return badges.onHold;
     return badges[status] || badges.ongoing;
+  };
+
+  const formatFileSize = (bytes) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
   return (
@@ -212,6 +272,76 @@ export default function TaskDetail() {
               <div style={styles.textBox}>
                 {task.comment || "No comments yet."}
               </div>
+            </div>
+
+            {/* Attachments - visible to both admin and user */}
+            <div style={styles.section}>
+              <h3 style={{ ...styles.sectionTitle, marginBottom: "0.75rem" }}>
+                Attachments
+              </h3>
+
+              {attachments.length === 0 ? (
+                <p style={styles.empty}>No attachments yet.</p>
+              ) : (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.5rem",
+                  }}
+                >
+                  {attachments.map((a) => (
+                    <div
+                      key={a.id}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        backgroundColor: "#f9fafb",
+                        padding: "0.6rem 1rem",
+                        borderRadius: "4px",
+                        border: "1px solid #e5e7eb",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "0.75rem",
+                        }}
+                      >
+                        <span style={{ fontSize: "1.2rem" }}>📎</span>
+                        <div>
+                          <button
+                            onClick={() => handleDownload(a.id, a.file_name)}
+                            style={{
+                              background: "none",
+                              border: "none",
+                              color: theme.primary,
+                              fontWeight: "500",
+                              fontSize: "0.9rem",
+                              cursor: "pointer",
+                              padding: 0,
+                              textAlign: "left",
+                            }}
+                          >
+                            {a.file_name}
+                          </button>
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: "0.75rem",
+                              color: "#6b7280",
+                            }}
+                          >
+                            {a.uploader?.name} · {formatFileSize(a.file_size)}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </>
         )}
@@ -402,6 +532,87 @@ export default function TaskDetail() {
                 style={form.textarea}
                 rows={2}
               />
+            </div>
+
+            {/* Attachments in edit modal - admin only */}
+            <div style={form.field}>
+              <label style={form.label}>Attachments</label>
+
+              {/* existing attachments list */}
+              {attachments.length > 0 && (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.4rem",
+                    marginBottom: "0.75rem",
+                  }}
+                >
+                  {attachments.map((a) => (
+                    <div
+                      key={a.id}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        backgroundColor: "#f9fafb",
+                        padding: "0.5rem 0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #e5e7eb",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "0.5rem",
+                        }}
+                      >
+                        <span>📎</span>
+                        <span style={{ fontSize: "0.85rem", color: "#374151" }}>
+                          {a.file_name}
+                        </span>
+                        <span style={{ fontSize: "0.75rem", color: "#6b7280" }}>
+                          · {formatFileSize(a.file_size)}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => handleDeleteAttachment(a.id)}
+                        style={{
+                          ...buttons.delete,
+                          padding: "0.2rem 0.5rem",
+                          fontSize: "0.75rem",
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* upload new file */}
+              <label
+                style={{
+                  display: "inline-block",
+                  backgroundColor: "#f3f4f6",
+                  color: "#374151",
+                  border: "1px solid #d1d5db",
+                  padding: "0.4rem 1rem",
+                  borderRadius: "4px",
+                  cursor: uploading ? "not-allowed" : "pointer",
+                  fontSize: "0.85rem",
+                  opacity: uploading ? 0.7 : 1,
+                }}
+              >
+                {uploading ? "Uploading..." : "+ Add File"}
+                <input
+                  type="file"
+                  onChange={handleUpload}
+                  style={{ display: "none" }}
+                  disabled={uploading}
+                />
+              </label>
             </div>
 
             <div style={modalStyles.buttons}>

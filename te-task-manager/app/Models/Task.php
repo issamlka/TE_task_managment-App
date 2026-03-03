@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\TaskAttachment;
 
 class Task extends Model
 {
@@ -45,5 +46,11 @@ class Task extends Model
     public function supporters()
     {
         return $this->belongsToMany(User::class, 'task_support');
+    }
+
+    // 👇 attachments for this task
+    public function attachments()
+    {
+        return $this->hasMany(TaskAttachment::class);
     }
 }

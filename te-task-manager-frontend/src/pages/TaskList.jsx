@@ -28,6 +28,7 @@ export default function TaskList() {
   const [showModal, setShowModal] = useState(false);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [pendingFiles, setPendingFiles] = useState([]);
 
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -108,21 +109,51 @@ export default function TaskList() {
       assignees: [],
       supporters: [],
     });
+    setPendingFiles([]);
     setFormError("");
     setShowModal(true);
+  };
+
+  const handlePendingFileAdd = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setPendingFiles((prev) => [...prev, file]); // ← use prev instead of pendingFiles
+    e.target.value = "";
+  };
+
+  const handlePendingFileRemove = (index) => {
+    setPendingFiles(pendingFiles.filter((_, i) => i !== index));
+  };
+
+  const formatFileSize = (bytes) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
   const handleCreateTask = async () => {
     setFormError("");
     setSaving(true);
     try {
-      await api.post("/tasks", taskForm);
+      const response = await api.post("/tasks", taskForm);
+      const newTaskId = response.data.id;
+
+      // upload pending attachments one by one
+      for (const file of pendingFiles) {
+        const formData = new FormData();
+        formData.append("file", file);
+        await api.post(`/tasks/${newTaskId}/attachments`, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+      }
+
       const refreshed = await api.get("/tasks");
       const sorted = refreshed.data.sort(
         (a, b) => new Date(b.created_at) - new Date(a.created_at),
       );
       setTasks(sorted);
       setShowModal(false);
+      setPendingFiles([]);
     } catch (err) {
       const errors = err.response?.data?.errors;
       if (errors) {
@@ -369,8 +400,7 @@ export default function TaskList() {
                   <option value="all">All</option>
                 </select>
                 <span style={{ ...tableStyles.count, color: "#000000" }}>
-                  of {filtered.length} task
-                  {filtered.length !== 1 ? "s" : ""}
+                  of {filtered.length} task{filtered.length !== 1 ? "s" : ""}
                 </span>
               </div>
               <input
@@ -775,6 +805,91 @@ export default function TaskList() {
                 placeholder="Additional notes..."
               />
             </div>
+
+            {/* Attachments - admin only */}
+            {user?.role === "admin" && (
+              <div style={form.field}>
+                <label style={form.label}>Attachments</label>
+
+                {/* pending files list */}
+                {pendingFiles.length > 0 && (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "0.4rem",
+                      marginBottom: "0.75rem",
+                    }}
+                  >
+                    {pendingFiles.map((file, index) => (
+                      <div
+                        key={index}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          backgroundColor: "#f9fafb",
+                          padding: "0.5rem 0.75rem",
+                          borderRadius: "4px",
+                          border: "1px solid #e5e7eb",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "0.5rem",
+                          }}
+                        >
+                          <span>📎</span>
+                          <span
+                            style={{ fontSize: "0.85rem", color: "#374151" }}
+                          >
+                            {file.name}
+                          </span>
+                          <span
+                            style={{ fontSize: "0.75rem", color: "#6b7280" }}
+                          >
+                            · {formatFileSize(file.size)}
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => handlePendingFileRemove(index)}
+                          style={{
+                            ...buttons.delete,
+                            padding: "0.2rem 0.5rem",
+                            fontSize: "0.75rem",
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* add file button */}
+                <label
+                  style={{
+                    display: "inline-block",
+                    backgroundColor: "#f3f4f6",
+                    color: "#374151",
+                    border: "1px solid #d1d5db",
+                    padding: "0.4rem 1rem",
+                    borderRadius: "4px",
+                    cursor: "pointer",
+                    fontSize: "0.85rem",
+                  }}
+                >
+                  + Add File
+                  <input
+                    type="file"
+                    onChange={handlePendingFileAdd}
+                    style={{ display: "none" }}
+                  />
+                </label>
+              </div>
+            )}
 
             <div style={modalStyles.buttons}>
               <button

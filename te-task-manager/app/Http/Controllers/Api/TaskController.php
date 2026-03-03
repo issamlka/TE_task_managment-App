@@ -7,6 +7,7 @@ use App\Models\Task;
 use App\Models\User;
 use Illuminate\Http\Request;
 use App\Mail\TaskAssigned;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Mail;
 
 class TaskController extends Controller
@@ -108,7 +109,7 @@ class TaskController extends Controller
     public function show(Request $request, $id)
     {
         $user = $request->user();
-        $task = Task::with(['creator', 'assignees', 'supporters'])->findOrFail($id);
+        $task = Task::with(['creator', 'assignees', 'supporters', 'attachments'])->findOrFail($id);
 
         // check if user has access to this task
         if (!$user->isAdmin()) {
@@ -171,7 +172,6 @@ class TaskController extends Controller
         );
     }
 
-    // DELETE /api/tasks/{id} — delete a task
     public function destroy(Request $request, $id)
     {
         $user = $request->user();
@@ -183,6 +183,9 @@ class TaskController extends Controller
                 'message' => 'You do not have permission to delete this task.'
             ], 403);
         }
+
+        // delete the whole task attachments folder
+        Storage::disk('public')->deleteDirectory('attachments/' . $id);
 
         $task->delete();
 
