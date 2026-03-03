@@ -4,6 +4,17 @@ import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
 import theme from "../theme";
+import {
+  layout,
+  feedback,
+  buttons,
+  badges,
+  tableStyles,
+  paginationStyles,
+  modalStyles,
+  form,
+} from "../styles/common.styles";
+import { taskListStyles } from "../styles/tasklist.styles";
 
 export default function TaskList() {
   const { user } = useAuth();
@@ -18,12 +29,11 @@ export default function TaskList() {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // data table state
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const rowsPerPage = 10;
+  const [rowsPerPage, setRowsPerPage] = useState(5);
 
-  const [form, setForm] = useState({
+  const [taskForm, setTaskForm] = useState({
     title: "",
     ticket_id: "",
     shift: "morning",
@@ -56,7 +66,6 @@ export default function TaskList() {
       .catch(() => {});
   }, []);
 
-  // filtered tasks based on search
   const filtered = tasks.filter((task) => {
     const q = search.toLowerCase();
     return (
@@ -70,8 +79,10 @@ export default function TaskList() {
     );
   });
 
-  // pagination
-  const totalPages = Math.ceil(filtered.length / rowsPerPage);
+  const totalPages =
+    rowsPerPage >= filtered.length
+      ? 1
+      : Math.ceil(filtered.length / rowsPerPage);
   const paginated = filtered.slice(
     (currentPage - 1) * rowsPerPage,
     currentPage * rowsPerPage,
@@ -82,18 +93,8 @@ export default function TaskList() {
     setCurrentPage(1);
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this task?")) return;
-    try {
-      await api.delete(`/tasks/${id}`);
-      setTasks(tasks.filter((task) => task.id !== id));
-    } catch {
-      alert("Failed to delete task.");
-    }
-  };
-
   const openCreateModal = () => {
-    setForm({
+    setTaskForm({
       title: "",
       ticket_id: "",
       shift: "morning",
@@ -115,7 +116,7 @@ export default function TaskList() {
     setFormError("");
     setSaving(true);
     try {
-      await api.post("/tasks", form);
+      await api.post("/tasks", taskForm);
       const refreshed = await api.get("/tasks");
       const sorted = refreshed.data.sort(
         (a, b) => new Date(b.created_at) - new Date(a.created_at),
@@ -138,12 +139,11 @@ export default function TaskList() {
     const selected = Array.from(e.target.selectedOptions, (o) =>
       Number(o.value),
     );
-    setForm({ ...form, [field]: selected });
+    setTaskForm({ ...taskForm, [field]: selected });
   };
 
   const startEdit = (task, field) => {
     if (user?.role !== "admin" && task.created_by !== user?.id) return;
-
     let value;
     if (field === "assignees") {
       value = task.assignees.map((a) => a.id);
@@ -155,14 +155,12 @@ export default function TaskList() {
     } else {
       value = task[field] || "";
     }
-
     setEditingCell({ taskId: task.id, field });
     setEditingValue(value);
   };
 
   const saveEdit = async (task) => {
     const field = editingCell.field;
-
     const payload = {
       title: task.title,
       ticket_id: task.ticket_id,
@@ -177,9 +175,7 @@ export default function TaskList() {
       assignees: task.assignees.map((a) => a.id),
       supporters: task.supporters.map((s) => s.id),
     };
-
     payload[field] = editingValue;
-
     try {
       await api.put(`/tasks/${task.id}`, payload);
       const refreshed = await api.get("/tasks");
@@ -190,7 +186,6 @@ export default function TaskList() {
     } catch {
       alert("Failed to save changes.");
     }
-
     setEditingCell(null);
     setEditingValue("");
   };
@@ -231,7 +226,7 @@ export default function TaskList() {
             if (e.key === "Enter") saveEdit(task);
             if (e.key === "Escape") cancelEdit();
           }}
-          style={{ ...styles.inlineInput, textAlign: "center" }}
+          style={{ ...taskListStyles.inlineInput, textAlign: "center" }}
         />
       );
     }
@@ -249,7 +244,7 @@ export default function TaskList() {
             if (e.key === "Escape") cancelEdit();
           }}
           style={{
-            ...styles.inlineInput,
+            ...taskListStyles.inlineInput,
             textAlign: "center",
             fontSize: "0.75rem",
             padding: "0.1rem 0.1rem",
@@ -271,7 +266,7 @@ export default function TaskList() {
           onChange={(e) => setEditingValue(e.target.value)}
           onBlur={() => saveEdit(task)}
           onKeyDown={(e) => e.key === "Escape" && cancelEdit()}
-          style={{ ...styles.inlineSelect, textAlign: "center" }}
+          style={{ ...taskListStyles.inlineSelect, textAlign: "center" }}
         >
           {options[field].map((opt) => (
             <option key={opt} value={opt}>
@@ -290,7 +285,7 @@ export default function TaskList() {
           onChange={(e) => setEditingValue([Number(e.target.value)])}
           onBlur={() => saveEdit(task)}
           onKeyDown={(e) => e.key === "Escape" && cancelEdit()}
-          style={{ ...styles.inlineSelect, textAlign: "center" }}
+          style={{ ...taskListStyles.inlineSelect, textAlign: "center" }}
         >
           <option value="">— None —</option>
           {allUsers.map((u) => (
@@ -305,75 +300,109 @@ export default function TaskList() {
     return displayValue;
   };
 
-  const priorityColor = (priority) => {
-    if (priority === "high") return styles.badgeHigh;
-    if (priority === "medium") return styles.badgeMedium;
-    return styles.badgeLow;
-  };
-
-  const statusColor = (status) => {
-    if (status === "ongoing") return styles.badgeOngoing;
-    if (status === "closed") return styles.badgeClosed;
-    return styles.badgeOnHold;
+  const priorityBadge = (priority) => badges[priority] || badges.low;
+  const statusBadge = (status) => {
+    if (status === "on hold") return badges.onHold;
+    return badges[status] || badges.ongoing;
   };
 
   return (
-    <div style={styles.container}>
+    <div style={layout.container}>
       <Navbar />
 
-      <div style={styles.content}>
-        <div style={styles.header}>
-          <h2 style={styles.title}></h2>
-          <button style={styles.newButton} onClick={openCreateModal}>
+      <div style={layout.contentWide}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "0.5rem",
+          }}
+        >
+          <h2 style={{ color: "#111827", margin: 0 }}></h2>
+          <button style={buttons.primary} onClick={openCreateModal}>
             + New Task
           </button>
         </div>
 
-        {error && <p style={styles.error}>{error}</p>}
+        {error && <p style={feedback.error}>{error}</p>}
 
         {loading ? (
-          <p style={styles.loadingText}>Loading tasks...</p>
+          <p style={taskListStyles.loadingText}>Loading tasks...</p>
         ) : tasks.length === 0 ? (
-          <div style={styles.empty}>
+          <div style={taskListStyles.empty}>
             <p>No tasks found. Create your first task!</p>
           </div>
         ) : (
-          <div style={styles.tableContainer}>
-            {/* Search toolbar */}
-            <div style={styles.tableToolbar}>
-              <span style={styles.totalCount}>
-                {filtered.length} task{filtered.length !== 1 ? "s" : ""}
-              </span>
+          <div style={tableStyles.containerOverflow}>
+            <div style={tableStyles.toolbar}>
+              <div
+                style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
+              >
+                <span style={{ ...tableStyles.count, color: "#000000" }}>
+                  Show
+                </span>
+                <select
+                  value={rowsPerPage}
+                  onChange={(e) => {
+                    setRowsPerPage(
+                      e.target.value === "all"
+                        ? filtered.length
+                        : Number(e.target.value),
+                    );
+                    setCurrentPage(1);
+                  }}
+                  style={{
+                    color: "#000000",
+                    padding: "0.4rem 0.5rem",
+                    border: "1px solid #d1d5db",
+                    borderRadius: "4px",
+                    fontSize: "0.85rem",
+                    backgroundColor: "#ffffff",
+                    cursor: "pointer",
+                  }}
+                >
+                  <option value={5}>5</option>
+                  <option value={10}>10</option>
+                  <option value={20}>20</option>
+                  <option value={50}>50</option>
+                  <option value="all">All</option>
+                </select>
+                <span style={{ ...tableStyles.count, color: "#000000" }}>
+                  of {filtered.length} task
+                  {filtered.length !== 1 ? "s" : ""}
+                </span>
+              </div>
               <input
                 type="text"
                 placeholder="Search by title, ticket, status, priority..."
                 value={search}
                 onChange={handleSearch}
-                style={styles.searchInput}
+                style={tableStyles.searchInput}
               />
             </div>
 
-            <table style={styles.table}>
+            <table style={taskListStyles.table}>
               <thead>
-                <tr style={styles.tableHead}>
-                  <th style={styles.th}>Task Id</th>
-                  <th style={styles.th}>Title</th>
-                  <th style={styles.th}>Debut Date</th>
-                  <th style={styles.th}>End Date</th>
-                  <th style={styles.th}>Ticket ID</th>
-                  <th style={styles.th}>Shift</th>
-                  <th style={styles.th}>Priority</th>
-                  <th style={styles.th}>Status</th>
-                  <th style={styles.th}>Assigned To</th>
-                  <th style={styles.th}>Supporters</th>
-                  <th style={styles.th}>Due Date</th>
-                  <th style={styles.th}>Actions</th>
+                <tr style={tableStyles.head}>
+                  <th style={tableStyles.thCenter}>Task Id</th>
+                  <th style={tableStyles.thCenter}>Title</th>
+                  <th style={tableStyles.thCenter}>Debut Date</th>
+                  <th style={tableStyles.thCenter}>End Date</th>
+                  <th style={tableStyles.thCenter}>Ticket ID</th>
+                  <th style={tableStyles.thCenter}>Shift</th>
+                  <th style={tableStyles.thCenter}>Priority</th>
+                  <th style={tableStyles.thCenter}>Status</th>
+                  <th style={tableStyles.thCenter}>Assigned To</th>
+                  <th style={tableStyles.thCenter}>Supporters</th>
+                  <th style={tableStyles.thCenter}>Due Date</th>
+                  <th style={tableStyles.thCenter}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {paginated.length === 0 ? (
                   <tr>
-                    <td colSpan="12" style={styles.noData}>
+                    <td colSpan="12" style={feedback.noData}>
                       No tasks match your search.
                     </td>
                   </tr>
@@ -382,7 +411,7 @@ export default function TaskList() {
                     <tr
                       key={task.id}
                       style={{
-                        ...styles.tableRow,
+                        ...tableStyles.row,
                         backgroundColor:
                           task.status === "closed"
                             ? "#dcfce7"
@@ -393,21 +422,26 @@ export default function TaskList() {
                                 : "#ffffff",
                       }}
                     >
-                      <td style={styles.td}>{task.id}</td>
-
-                      <td style={styles.td}>
+                      <td style={tableStyles.tdCenter}>{task.id}</td>
+                      <td
+                        style={{
+                          ...tableStyles.tdCenter,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          maxWidth: "200px",
+                        }}
+                      >
                         {renderCell(task, "title", task.title)}
                       </td>
-
-                      <td style={styles.td}>
+                      <td style={tableStyles.tdCenter}>
                         {renderCell(
                           task,
                           "debut_date",
                           new Date(task.debut_date).toLocaleDateString(),
                         )}
                       </td>
-
-                      <td style={styles.td}>
+                      <td style={tableStyles.tdCenter}>
                         {renderCell(
                           task,
                           "end_date",
@@ -416,63 +450,79 @@ export default function TaskList() {
                             : "—",
                         )}
                       </td>
-
-                      <td style={styles.td}>
+                      <td
+                        style={{
+                          ...tableStyles.tdCenter,
+                          whiteSpace: "nowrap",
+                          maxWidth: "100px",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
                         {renderCell(task, "ticket_id", task.ticket_id)}
                       </td>
-
-                      <td style={styles.td}>
+                      <td style={tableStyles.tdCenter}>
                         {renderCell(task, "shift", task.shift)}
                       </td>
-
-                      <td style={styles.td}>
+                      <td style={tableStyles.tdCenter}>
                         {renderCell(
                           task,
                           "priority",
-                          <span style={priorityColor(task.priority)}>
+                          <span style={priorityBadge(task.priority)}>
                             {task.priority}
                           </span>,
                         )}
                       </td>
-
-                      <td style={styles.td}>
+                      <td style={tableStyles.tdCenter}>
                         {renderCell(
                           task,
                           "status",
-                          <span style={statusColor(task.status)}>
+                          <span style={statusBadge(task.status)}>
                             {task.status}
                           </span>,
                         )}
                       </td>
-
-                      <td style={styles.td}>
+                      <td
+                        style={{
+                          ...tableStyles.tdCenter,
+                          whiteSpace: "nowrap",
+                          maxWidth: "100px",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
                         {renderCell(
                           task,
                           "assignees",
                           task.assignees.map((a) => a.name).join(", ") || "—",
                         )}
                       </td>
-
-                      <td style={styles.td}>
+                      <td
+                        style={{
+                          ...tableStyles.tdCenter,
+                          whiteSpace: "nowrap",
+                          maxWidth: "100px",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
                         {renderCell(
                           task,
                           "supporters",
                           task.supporters.map((s) => s.name).join(", ") || "—",
                         )}
                       </td>
-
-                      <td style={styles.td}>
+                      <td style={tableStyles.tdCenter}>
                         {renderCell(
                           task,
                           "due_date",
                           new Date(task.due_date).toLocaleDateString(),
                         )}
                       </td>
-
-                      <td style={styles.td}>
-                        <div style={styles.actions}>
+                      <td style={tableStyles.tdCenter}>
+                        <div style={tableStyles.actionsCenter}>
                           <button
-                            style={styles.viewButton}
+                            style={buttons.view}
                             onClick={() => navigate(`/tasks/${task.id}`)}
                           >
                             View
@@ -485,12 +535,11 @@ export default function TaskList() {
               </tbody>
             </table>
 
-            {/* Pagination */}
             {totalPages > 1 && (
-              <div style={styles.pagination}>
+              <div style={paginationStyles.wrapper}>
                 <button
                   style={{
-                    ...styles.pageBtn,
+                    ...paginationStyles.btn,
                     opacity: currentPage === 1 ? 0.4 : 1,
                     cursor: currentPage === 1 ? "default" : "pointer",
                   }}
@@ -505,7 +554,7 @@ export default function TaskList() {
                     <button
                       key={page}
                       style={{
-                        ...styles.pageBtn,
+                        ...paginationStyles.btn,
                         backgroundColor:
                           currentPage === page ? theme.primary : "#ffffff",
                         color: currentPage === page ? "#ffffff" : "#374151",
@@ -520,7 +569,7 @@ export default function TaskList() {
 
                 <button
                   style={{
-                    ...styles.pageBtn,
+                    ...paginationStyles.btn,
                     opacity: currentPage === totalPages ? 0.4 : 1,
                     cursor: currentPage === totalPages ? "default" : "pointer",
                   }}
@@ -537,69 +586,72 @@ export default function TaskList() {
         )}
       </div>
 
-      {/* Create Task Modal */}
       {showModal && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.modal}>
-            <h3 style={styles.modalTitle}>Create New Task</h3>
+        <div style={modalStyles.overlay}>
+          <div style={modalStyles.box}>
+            <h3 style={modalStyles.title}>Create New Task</h3>
 
-            {formError && <p style={styles.formError}>{formError}</p>}
+            {formError && <p style={form.formError}>{formError}</p>}
 
-            <div style={styles.field}>
-              <label style={styles.label}>Title *</label>
+            <div style={form.field}>
+              <label style={form.label}>Title *</label>
               <input
                 type="text"
-                value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
-                style={styles.input}
+                value={taskForm.title}
+                onChange={(e) =>
+                  setTaskForm({ ...taskForm, title: e.target.value })
+                }
+                style={form.input}
                 placeholder="Task title"
               />
             </div>
 
-            <div style={styles.modalRow}>
-              <div style={styles.field}>
-                <label style={styles.label}>Debut Date *</label>
+            <div style={form.row}>
+              <div style={form.field}>
+                <label style={form.label}>Debut Date *</label>
                 <input
                   type="date"
-                  value={form.debut_date}
+                  value={taskForm.debut_date}
                   onChange={(e) =>
-                    setForm({ ...form, debut_date: e.target.value })
+                    setTaskForm({ ...taskForm, debut_date: e.target.value })
                   }
-                  style={styles.input}
+                  style={form.input}
                 />
               </div>
-              <div style={styles.field}>
-                <label style={styles.label}>End Date</label>
+              <div style={form.field}>
+                <label style={form.label}>End Date</label>
                 <input
                   type="date"
-                  value={form.end_date}
+                  value={taskForm.end_date}
                   onChange={(e) =>
-                    setForm({ ...form, end_date: e.target.value })
+                    setTaskForm({ ...taskForm, end_date: e.target.value })
                   }
-                  style={styles.input}
+                  style={form.input}
                 />
               </div>
             </div>
 
-            <div style={styles.field}>
-              <label style={styles.label}>Ticket ID *</label>
+            <div style={form.field}>
+              <label style={form.label}>Ticket ID *</label>
               <input
                 type="text"
-                value={form.ticket_id}
+                value={taskForm.ticket_id}
                 onChange={(e) =>
-                  setForm({ ...form, ticket_id: e.target.value })
+                  setTaskForm({ ...taskForm, ticket_id: e.target.value })
                 }
-                style={styles.input}
+                style={form.input}
                 placeholder="TKT-001"
               />
             </div>
 
-            <div style={styles.field}>
-              <label style={styles.label}>Shift *</label>
+            <div style={form.field}>
+              <label style={form.label}>Shift *</label>
               <select
-                value={form.shift}
-                onChange={(e) => setForm({ ...form, shift: e.target.value })}
-                style={styles.input}
+                value={taskForm.shift}
+                onChange={(e) =>
+                  setTaskForm({ ...taskForm, shift: e.target.value })
+                }
+                style={form.input}
               >
                 <option value="morning">Morning</option>
                 <option value="afternoon">Afternoon</option>
@@ -607,27 +659,29 @@ export default function TaskList() {
               </select>
             </div>
 
-            <div style={styles.modalRow}>
-              <div style={styles.field}>
-                <label style={styles.label}>Priority *</label>
+            <div style={form.row}>
+              <div style={form.field}>
+                <label style={form.label}>Priority *</label>
                 <select
-                  value={form.priority}
+                  value={taskForm.priority}
                   onChange={(e) =>
-                    setForm({ ...form, priority: e.target.value })
+                    setTaskForm({ ...taskForm, priority: e.target.value })
                   }
-                  style={styles.input}
+                  style={form.input}
                 >
                   <option value="high">High</option>
                   <option value="medium">Medium</option>
                   <option value="low">Low</option>
                 </select>
               </div>
-              <div style={styles.field}>
-                <label style={styles.label}>Status *</label>
+              <div style={form.field}>
+                <label style={form.label}>Status *</label>
                 <select
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value })}
-                  style={styles.input}
+                  value={taskForm.status}
+                  onChange={(e) =>
+                    setTaskForm({ ...taskForm, status: e.target.value })
+                  }
+                  style={form.input}
                 >
                   <option value="ongoing">Ongoing</option>
                   <option value="closed">Closed</option>
@@ -637,15 +691,15 @@ export default function TaskList() {
             </div>
 
             {user?.role === "admin" ? (
-              <div style={styles.field}>
-                <label style={styles.label}>
+              <div style={form.field}>
+                <label style={form.label}>
                   Assignees * (hold Ctrl for multiple)
                 </label>
                 <select
                   multiple
-                  value={form.assignees}
+                  value={taskForm.assignees}
                   onChange={(e) => handleMultiSelect(e, "assignees")}
-                  style={styles.multiSelect}
+                  style={form.multiSelect}
                 >
                   {allUsers.map((u) => (
                     <option key={u.id} value={u.id}>
@@ -655,26 +709,26 @@ export default function TaskList() {
                 </select>
               </div>
             ) : (
-              <div style={styles.field}>
-                <label style={styles.label}>Assigned To</label>
+              <div style={form.field}>
+                <label style={form.label}>Assigned To</label>
                 <input
                   type="text"
                   value={user?.name}
-                  style={{ ...styles.input, backgroundColor: "#f3f4f6" }}
+                  style={{ ...form.input, backgroundColor: "#f3f4f6" }}
                   disabled
                 />
               </div>
             )}
 
-            <div style={styles.field}>
-              <label style={styles.label}>
+            <div style={form.field}>
+              <label style={form.label}>
                 Supporters (hold Ctrl for multiple)
               </label>
               <select
                 multiple
-                value={form.supporters}
+                value={taskForm.supporters}
                 onChange={(e) => handleMultiSelect(e, "supporters")}
-                style={styles.multiSelect}
+                style={form.multiSelect}
               >
                 {allUsers.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -684,49 +738,53 @@ export default function TaskList() {
               </select>
             </div>
 
-            <div style={styles.field}>
-              <label style={styles.label}>Due Date *</label>
+            <div style={form.field}>
+              <label style={form.label}>Due Date *</label>
               <input
                 type="date"
-                value={form.due_date}
-                onChange={(e) => setForm({ ...form, due_date: e.target.value })}
-                style={styles.input}
+                value={taskForm.due_date}
+                onChange={(e) =>
+                  setTaskForm({ ...taskForm, due_date: e.target.value })
+                }
+                style={form.input}
               />
             </div>
 
-            <div style={styles.field}>
-              <label style={styles.label}>Resolution</label>
+            <div style={form.field}>
+              <label style={form.label}>Resolution</label>
               <textarea
-                value={form.resolution}
+                value={taskForm.resolution}
                 onChange={(e) =>
-                  setForm({ ...form, resolution: e.target.value })
+                  setTaskForm({ ...taskForm, resolution: e.target.value })
                 }
-                style={styles.textarea}
+                style={form.textarea}
                 rows={2}
                 placeholder="How was this resolved?"
               />
             </div>
 
-            <div style={styles.field}>
-              <label style={styles.label}>Comment</label>
+            <div style={form.field}>
+              <label style={form.label}>Comment</label>
               <textarea
-                value={form.comment}
-                onChange={(e) => setForm({ ...form, comment: e.target.value })}
-                style={styles.textarea}
+                value={taskForm.comment}
+                onChange={(e) =>
+                  setTaskForm({ ...taskForm, comment: e.target.value })
+                }
+                style={form.textarea}
                 rows={2}
                 placeholder="Additional notes..."
               />
             </div>
 
-            <div style={styles.modalButtons}>
+            <div style={modalStyles.buttons}>
               <button
-                style={styles.cancelButton}
+                style={buttons.cancel}
                 onClick={() => setShowModal(false)}
               >
                 Cancel
               </button>
               <button
-                style={styles.saveButton}
+                style={buttons.primary}
                 onClick={handleCreateTask}
                 disabled={saving}
               >
@@ -739,334 +797,3 @@ export default function TaskList() {
     </div>
   );
 }
-
-const styles = {
-  container: { minHeight: "100vh", backgroundColor: "#f3f4f6" },
-  content: { padding: "2rem", maxWidth: "1400px", margin: "0 auto" },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "0.5rem",
-  },
-  title: { color: "#111827", margin: 0 },
-  newButton: {
-    backgroundColor: theme.primary,
-    color: "#ffffff",
-    border: "none",
-    padding: "0.6rem 1.25rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-  },
-  error: {
-    backgroundColor: "#fee2e2",
-    color: "#dc2626",
-    padding: "0.75rem",
-    borderRadius: "4px",
-    marginBottom: "1rem",
-  },
-  loadingText: {
-    textAlign: "center",
-    color: "#878787",
-    padding: "3rem",
-    fontSize: "20px",
-    fontWeight: "500",
-  },
-  empty: {
-    textAlign: "center",
-    color: "#cbcbcb",
-    padding: "4rem",
-    backgroundColor: "#ffffff",
-    borderRadius: "8px",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-    fontSize: "1.5rem",
-    maxWidth: "600px",
-    margin: "2rem auto",
-  },
-  tableContainer: {
-    backgroundColor: "#ffffff",
-    borderRadius: "8px",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-    overflow: "auto",
-  },
-  tableToolbar: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: "1rem 1.5rem",
-    borderBottom: "1px solid #e5e7eb",
-  },
-  totalCount: {
-    fontSize: "0.9rem",
-    color: "#6b7280",
-  },
-  searchInput: {
-    backgroundColor: "#f9fafb",
-    color: "#000000",
-    padding: "0.5rem 1rem",
-    border: "1px solid #d1d5db",
-    borderRadius: "4px",
-    fontSize: "0.9rem",
-    width: "300px",
-    boxSizing: "border-box",
-    outline: "none",
-  },
-  table: { width: "100%", borderCollapse: "collapse", minWidth: "1100px" },
-  tableHead: { backgroundColor: "#f9fafb" },
-  th: {
-    textAlign: "center",
-    padding: "0.75rem 1rem",
-    fontSize: "0.85rem",
-    fontWeight: "600",
-    color: "#374151",
-    borderBottom: "1px solid #e5e7eb",
-    whiteSpace: "nowrap",
-  },
-  tableRow: { borderBottom: "1px solid #f3f6f3" },
-  td: {
-    padding: "0.75rem 1rem",
-    color: "#374151",
-    fontSize: "0.9rem",
-    verticalAlign: "middle",
-    textAlign: "center",
-    maxWidth: "150px",
-    overflow: "hidden",
-  },
-  noData: { textAlign: "center", padding: "2rem", color: "#9ca3af" },
-  actions: { display: "flex", gap: "0.5rem", justifyContent: "center" },
-  viewButton: {
-    backgroundColor: "#e0f2fe",
-    color: "#0369a1",
-    border: "none",
-    padding: "0.3rem 0.75rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.8rem",
-  },
-  deleteButton: {
-    backgroundColor: "#fee2e2",
-    color: "#dc2626",
-    border: "none",
-    padding: "0.3rem 0.75rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.8rem",
-  },
-  inlineInput: {
-    backgroundColor: "transparent",
-    color: "black",
-    border: "1px solid #93c5fd",
-    padding: "0.1rem 0.3rem",
-    borderRadius: "4px",
-    fontSize: "0.9rem",
-    width: "100%",
-    maxWidth: "100%",
-    minWidth: "0",
-    boxSizing: "border-box",
-  },
-  inlineSelect: {
-    backgroundColor: "transparent",
-    color: "black",
-    padding: "0.1rem 0.3rem",
-    borderRadius: "4px",
-    fontSize: "0.9rem",
-    width: "100%",
-    maxWidth: "100%",
-    minWidth: "0",
-    boxSizing: "border-box",
-    border: "1px solid #93c5fd",
-  },
-  saveBtn: {
-    backgroundColor: "#2563eb",
-    color: "#ffffff",
-    border: "none",
-    padding: "0.25rem 0.6rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.8rem",
-  },
-  cancelBtn: {
-    backgroundColor: "#6b7280",
-    color: "#ffffff",
-    border: "none",
-    padding: "0.25rem 0.6rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.8rem",
-  },
-  badgeHigh: {
-    backgroundColor: "#fee2e2",
-    color: "#dc2626",
-    padding: "0.2rem 0.6rem",
-    borderRadius: "9999px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-    display: "inline-block",
-  },
-  badgeMedium: {
-    backgroundColor: "#fef3c7",
-    color: "#d97706",
-    padding: "0.2rem 0.6rem",
-    borderRadius: "9999px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-    display: "inline-block",
-  },
-  badgeLow: {
-    backgroundColor: "#dcfce7",
-    color: "#16a34a",
-    padding: "0.2rem 0.6rem",
-    borderRadius: "9999px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-    display: "inline-block",
-  },
-  badgeOngoing: {
-    backgroundColor: "#dbeafe",
-    color: "#2563eb",
-    padding: "0.2rem 0.6rem",
-    borderRadius: "9999px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-    display: "inline-block",
-  },
-  badgeClosed: {
-    backgroundColor: "#dcfce7",
-    color: "#16a34a",
-    padding: "0.2rem 0.6rem",
-    borderRadius: "9999px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-    display: "inline-block",
-  },
-  badgeOnHold: {
-    backgroundColor: "#f3f4f6",
-    color: "#6b7280",
-    padding: "0.2rem 0.6rem",
-    borderRadius: "9999px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-    display: "inline-block",
-  },
-  pagination: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: "0.5rem",
-    padding: "1rem",
-    borderTop: "1px solid #e5e7eb",
-  },
-  pageBtn: {
-    padding: "0.4rem 0.75rem",
-    border: "1px solid #d1d5db",
-    borderRadius: "4px",
-    backgroundColor: "#ffffff",
-    color: "#374151",
-    cursor: "pointer",
-    fontSize: "0.85rem",
-  },
-  modalOverlay: {
-    position: "fixed",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 1000,
-  },
-  modal: {
-    backgroundColor: "#ffffff",
-    borderRadius: "8px",
-    padding: "2rem",
-    width: "90%",
-    maxWidth: "600px",
-    maxHeight: "90vh",
-    overflowY: "auto",
-    boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
-  },
-  modalTitle: {
-    margin: "0 0 1.5rem 0",
-    fontSize: "1.5rem",
-    fontWeight: "600",
-    color: theme.primary,
-  },
-  formError: {
-    backgroundColor: "#fee2e2",
-    color: "#dc2626",
-    padding: "0.75rem",
-    borderRadius: "4px",
-    marginBottom: "1rem",
-  },
-  field: { marginBottom: "1rem", flex: 1 },
-  label: {
-    display: "block",
-    marginBottom: "0.5rem",
-    fontSize: "0.9rem",
-    fontWeight: "500",
-    color: "#374151",
-  },
-  input: {
-    backgroundColor: "white",
-    color: "black",
-    width: "100%",
-    padding: "0.6rem",
-    border: "1px solid #d1d5db",
-    borderRadius: "4px",
-    fontSize: "0.9rem",
-    boxSizing: "border-box",
-  },
-  textarea: {
-    backgroundColor: "white",
-    color: "black",
-    width: "100%",
-    padding: "0.6rem",
-    border: "1px solid #d1d5db",
-    borderRadius: "4px",
-    fontSize: "0.9rem",
-    fontFamily: "inherit",
-    resize: "vertical",
-    boxSizing: "border-box",
-  },
-  multiSelect: {
-    backgroundColor: "white",
-    color: "black",
-    width: "100%",
-    padding: "0.6rem",
-    border: "1px solid #d1d5db",
-    borderRadius: "4px",
-    fontSize: "0.9rem",
-    minHeight: "100px",
-    boxSizing: "border-box",
-  },
-  modalRow: { display: "flex", gap: "1rem", marginBottom: "0" },
-  modalButtons: {
-    display: "flex",
-    gap: "1rem",
-    justifyContent: "flex-end",
-    marginTop: "2rem",
-  },
-  cancelButton: {
-    backgroundColor: "#f3f4f6",
-    color: "#374151",
-    border: "none",
-    padding: "0.6rem 1.25rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-    fontWeight: "500",
-  },
-  saveButton: {
-    backgroundColor: theme.primary,
-    color: "#ffffff",
-    border: "none",
-    padding: "0.6rem 1.25rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-    fontWeight: "500",
-  },
-};

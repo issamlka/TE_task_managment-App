@@ -2,14 +2,13 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import AuthLayout from "../components/AuthLayout";
-import theme from "../theme";
+import { authFormStyles as styles } from "../styles/auth.styles";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -61,7 +60,6 @@ export default function Login() {
             required
           />
         </div>
-
         <div style={styles.field}>
           <label style={styles.label}>Password</label>
           <input
@@ -73,80 +71,17 @@ export default function Login() {
             required
           />
         </div>
-
         <button type="submit" style={styles.button} disabled={loading}>
           {loading ? "Signing in..." : "Log In"}
         </button>
       </form>
 
-      <p style={styles.registerText}>
+      <p style={styles.footerText}>
         Don't have an account?{" "}
-        <span style={styles.registerLink} onClick={() => navigate("/register")}>
+        <span style={styles.footerLink} onClick={() => navigate("/register")}>
           Sign up
         </span>
       </p>
     </AuthLayout>
   );
 }
-
-const styles = {
-  title: {
-    textAlign: "center",
-    margin: 0,
-    color: "#111827",
-    fontWeight: "600",
-  },
-  subtitle: {
-    textAlign: "center",
-    color: "#6b7280",
-    marginBottom: "1.5rem",
-  },
-  error: {
-    backgroundColor: "#fee2e2",
-    color: "#dc2626",
-    padding: "0.75rem",
-    borderRadius: "4px",
-    marginBottom: "1rem",
-    textAlign: "center",
-  },
-  field: {
-    marginBottom: "1rem",
-  },
-  label: {
-    display: "block",
-    marginBottom: "0.25rem",
-    color: "#374151",
-    fontWeight: "500",
-  },
-  input: {
-    width: "100%",
-    padding: "0.625rem",
-    border: "1px solid #b3b3b3",
-    borderRadius: "4px",
-    fontSize: "1rem",
-    boxSizing: "border-box",
-    backgroundColor: "#ffffff",
-    color: "black",
-  },
-  button: {
-    width: "100%",
-    padding: "0.75rem",
-    backgroundColor: theme.primary,
-    color: "#ffffff",
-    border: "none",
-    borderRadius: "4px",
-    fontSize: "1rem",
-    cursor: "pointer",
-    marginTop: "0.5rem",
-  },
-  registerText: {
-    textAlign: "center",
-    marginTop: "1rem",
-    color: "#6b7280",
-  },
-  registerLink: {
-    color: theme.primary,
-    cursor: "pointer",
-    fontWeight: "500",
-  },
-};

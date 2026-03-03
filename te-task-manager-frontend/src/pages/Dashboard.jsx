@@ -3,6 +3,8 @@ import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import api from "../api/axios";
+import { layout } from "../styles/common.styles";
+import { dashboardStyles as styles } from "../styles/Dashboard.styles";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -27,12 +29,10 @@ export default function Dashboard() {
   }, []);
 
   return (
-    <div style={styles.container}>
-      {/* Navbar */}
+    <div style={layout.container}>
       <Navbar />
 
-      {/* Main content */}
-      <div style={styles.content}>
+      <div style={layout.content}>
         <h2 style={styles.welcome}>Welcome back, {user?.name} </h2>
 
         {/* Role badge */}
@@ -78,12 +78,12 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Tasks section placeholder */}
+        {/* Tasks section */}
         <div style={styles.tasksSection}>
           <div style={styles.taskHeader}>
             <h3 style={styles.taskTitle}>My Tasks</h3>
             <button
-              style={styles.newTaskButton}
+              style={styles.viewAllButton}
               onClick={() => navigate("/tasks")}
             >
               View All Tasks
@@ -95,117 +95,3 @@ export default function Dashboard() {
     </div>
   );
 }
-
-const styles = {
-  container: {
-    minHeight: "100vh",
-    backgroundColor: "#f3f4f6",
-  },
-
-  content: {
-    padding: "2rem",
-    maxWidth: "1200px",
-    margin: "0 auto",
-  },
-  welcome: {
-    color: "#111827",
-    marginBottom: "0.5rem",
-  },
-  badgeAdmin: {
-    display: "inline-block",
-    backgroundColor: "#fef3c7",
-    color: "#d97706",
-    padding: "0.25rem 0.75rem",
-    borderRadius: "9999px",
-    fontSize: "0.8rem",
-    fontWeight: "600",
-    marginBottom: "2rem",
-  },
-  badgeUser: {
-    display: "inline-block",
-    backgroundColor: "#dbeafe",
-    color: "#2563eb",
-    padding: "0.25rem 0.75rem",
-    borderRadius: "9999px",
-    fontSize: "0.8rem",
-    fontWeight: "600",
-    marginBottom: "2rem",
-  },
-  cards: {
-    display: "grid",
-    gridTemplateColumns: "repeat(4, 1fr)",
-    gap: "1rem",
-    marginBottom: "2rem",
-  },
-  card: {
-    backgroundColor: "#ffffff",
-    padding: "1.5rem",
-    borderRadius: "8px",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-    textAlign: "center",
-  },
-  cardNumber: {
-    fontSize: "2rem",
-    color: "#fb451c",
-    margin: "0 0 0.25rem 0",
-  },
-  cardLabel: {
-    color: "#6b7280",
-    margin: 0,
-    fontSize: "0.9rem",
-  },
-  adminSection: {
-    backgroundColor: "#fffbeb",
-    border: "1px solid #fcd34d",
-    borderRadius: "8px",
-    padding: "1.5rem",
-    marginBottom: "2rem",
-  },
-  adminTitle: {
-    color: "#d97706",
-    margin: "0 0 0.5rem 0",
-  },
-  adminText: {
-    color: "#92400e",
-    margin: "0 0 1rem 0",
-  },
-  adminButton: {
-    backgroundColor: "#d97706",
-    color: "#ffffff",
-    border: "none",
-    padding: "0.6rem 1.25rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-  },
-  tasksSection: {
-    backgroundColor: "#ffffff",
-    borderRadius: "8px",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-    padding: "1.5rem",
-  },
-  taskHeader: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "1rem",
-  },
-  taskTitle: {
-    margin: 0,
-    color: "#111827",
-  },
-  newTaskButton: {
-    backgroundColor: "#eb4325",
-    color: "#ffffff",
-    border: "none",
-    padding: "0.6rem 1.25rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-  },
-  noTasks: {
-    textAlign: "center",
-    color: "#9ca3af",
-    padding: "2rem 0",
-  },
-};

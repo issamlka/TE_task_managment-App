@@ -3,7 +3,15 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
-import theme from "../theme";
+import {
+  layout,
+  feedback,
+  form,
+  buttons,
+  badges,
+  modalStyles,
+} from "../styles/common.styles";
+import { taskDetailStyles as styles } from "../styles/taskdetail.styles";
 
 export default function TaskDetail() {
   const { user } = useAuth();
@@ -14,7 +22,6 @@ export default function TaskDetail() {
   const [error, setError] = useState("");
   const [allUsers, setAllUsers] = useState([]);
 
-  // edit modal state
   const [showEditModal, setShowEditModal] = useState(false);
   const [editForm, setEditForm] = useState(null);
   const [editError, setEditError] = useState("");
@@ -86,29 +93,23 @@ export default function TaskDetail() {
     }
   };
 
-  const priorityColor = (priority) => {
-    if (priority === "high") return styles.badgeHigh;
-    if (priority === "medium") return styles.badgeMedium;
-    return styles.badgeLow;
-  };
-
-  const statusColor = (status) => {
-    if (status === "ongoing") return styles.badgeOngoing;
-    if (status === "closed") return styles.badgeClosed;
-    return styles.badgeOnHold;
+  const priorityBadge = (priority) => badges[priority] || badges.low;
+  const statusBadge = (status) => {
+    if (status === "on hold") return badges.onHold;
+    return badges[status] || badges.ongoing;
   };
 
   return (
-    <div style={styles.container}>
+    <div style={layout.container}>
       <Navbar />
 
-      <div style={styles.content}>
-        {error && <p style={styles.error}>{error}</p>}
+      <div style={layout.contentNarrow}>
+        {error && <p style={feedback.error}>{error}</p>}
 
         {loading ? (
-          <p style={styles.loadingText}>Loading task...</p>
+          <p style={feedback.loadingText}>Loading task...</p>
         ) : !task ? (
-          <p style={styles.error}>Task not found.</p>
+          <p style={feedback.error}>Task not found.</p>
         ) : (
           <>
             {/* Header */}
@@ -120,10 +121,10 @@ export default function TaskDetail() {
               <div style={styles.headerActions}>
                 {(user?.role === "admin" || task.created_by === user?.id) && (
                   <>
-                    <button style={styles.editButton} onClick={openEditModal}>
+                    <button style={buttons.edit} onClick={openEditModal}>
                       Edit
                     </button>
-                    <button style={styles.deleteButton} onClick={handleDelete}>
+                    <button style={buttons.delete} onClick={handleDelete}>
                       Delete
                     </button>
                   </>
@@ -133,9 +134,9 @@ export default function TaskDetail() {
 
             {/* Badges */}
             <div style={styles.badges}>
-              <span style={priorityColor(task.priority)}>{task.priority}</span>
-              <span style={statusColor(task.status)}>{task.status}</span>
-              <span style={styles.badgeShift}>{task.shift}</span>
+              <span style={priorityBadge(task.priority)}>{task.priority}</span>
+              <span style={statusBadge(task.status)}>{task.status}</span>
+              <span style={badges.shift}>{task.shift}</span>
             </div>
 
             {/* Details Grid */}
@@ -174,7 +175,7 @@ export default function TaskDetail() {
                   <p style={styles.empty}>No assignees.</p>
                 ) : (
                   task.assignees.map((a) => (
-                    <span key={a.id} style={styles.personBadge}>
+                    <span key={a.id} style={badges.person}>
                       {a.name}
                     </span>
                   ))
@@ -189,7 +190,7 @@ export default function TaskDetail() {
                   <p style={styles.empty}>No supporters.</p>
                 ) : (
                   task.supporters.map((s) => (
-                    <span key={s.id} style={styles.personBadge}>
+                    <span key={s.id} style={badges.person}>
                       {s.name}
                     </span>
                   ))
@@ -218,69 +219,69 @@ export default function TaskDetail() {
 
       {/* Edit Modal */}
       {showEditModal && editForm && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.modal}>
-            <h3 style={styles.modalTitle}>Edit Task</h3>
+        <div style={modalStyles.overlay}>
+          <div style={modalStyles.box}>
+            <h3 style={modalStyles.title}>Edit Task</h3>
 
-            {editError && <p style={styles.formError}>{editError}</p>}
+            {editError && <p style={form.formError}>{editError}</p>}
 
-            <div style={styles.field}>
-              <label style={styles.label}>Title *</label>
+            <div style={form.field}>
+              <label style={form.label}>Title *</label>
               <input
                 type="text"
                 value={editForm.title}
                 onChange={(e) =>
                   setEditForm({ ...editForm, title: e.target.value })
                 }
-                style={styles.input}
+                style={form.input}
               />
             </div>
 
-            <div style={styles.modalRow}>
-              <div style={styles.field}>
-                <label style={styles.label}>Debut Date *</label>
+            <div style={form.row}>
+              <div style={form.field}>
+                <label style={form.label}>Debut Date *</label>
                 <input
                   type="date"
                   value={editForm.debut_date}
                   onChange={(e) =>
                     setEditForm({ ...editForm, debut_date: e.target.value })
                   }
-                  style={styles.input}
+                  style={form.input}
                 />
               </div>
-              <div style={styles.field}>
-                <label style={styles.label}>End Date</label>
+              <div style={form.field}>
+                <label style={form.label}>End Date</label>
                 <input
                   type="date"
                   value={editForm.end_date}
                   onChange={(e) =>
                     setEditForm({ ...editForm, end_date: e.target.value })
                   }
-                  style={styles.input}
+                  style={form.input}
                 />
               </div>
             </div>
 
-            <div style={styles.field}>
-              <label style={styles.label}>Ticket ID *</label>
+            <div style={form.field}>
+              <label style={form.label}>Ticket ID *</label>
               <input
                 type="text"
                 value={editForm.ticket_id}
                 onChange={(e) =>
                   setEditForm({ ...editForm, ticket_id: e.target.value })
                 }
-                style={styles.input}
+                style={form.input}
               />
             </div>
 
-            <div style={styles.field}>
-              <label style={styles.label}>Shift *</label>
+            <div style={form.field}>
+              <label style={form.label}>Shift *</label>
               <select
                 value={editForm.shift}
                 onChange={(e) =>
                   setEditForm({ ...editForm, shift: e.target.value })
                 }
-                style={styles.input}
+                style={form.input}
               >
                 <option value="morning">Morning</option>
                 <option value="afternoon">Afternoon</option>
@@ -288,29 +289,29 @@ export default function TaskDetail() {
               </select>
             </div>
 
-            <div style={styles.modalRow}>
-              <div style={styles.field}>
-                <label style={styles.label}>Priority *</label>
+            <div style={form.row}>
+              <div style={form.field}>
+                <label style={form.label}>Priority *</label>
                 <select
                   value={editForm.priority}
                   onChange={(e) =>
                     setEditForm({ ...editForm, priority: e.target.value })
                   }
-                  style={styles.input}
+                  style={form.input}
                 >
                   <option value="high">High</option>
                   <option value="medium">Medium</option>
                   <option value="low">Low</option>
                 </select>
               </div>
-              <div style={styles.field}>
-                <label style={styles.label}>Status *</label>
+              <div style={form.field}>
+                <label style={form.label}>Status *</label>
                 <select
                   value={editForm.status}
                   onChange={(e) =>
                     setEditForm({ ...editForm, status: e.target.value })
                   }
-                  style={styles.input}
+                  style={form.input}
                 >
                   <option value="ongoing">Ongoing</option>
                   <option value="closed">Closed</option>
@@ -320,15 +321,15 @@ export default function TaskDetail() {
             </div>
 
             {user?.role === "admin" ? (
-              <div style={styles.field}>
-                <label style={styles.label}>
+              <div style={form.field}>
+                <label style={form.label}>
                   Assignees * (hold Ctrl for multiple)
                 </label>
                 <select
                   multiple
                   value={editForm.assignees}
                   onChange={(e) => handleMultiSelect(e, "assignees")}
-                  style={styles.multiSelect}
+                  style={form.multiSelect}
                 >
                   {allUsers.map((u) => (
                     <option key={u.id} value={u.id}>
@@ -338,26 +339,26 @@ export default function TaskDetail() {
                 </select>
               </div>
             ) : (
-              <div style={styles.field}>
-                <label style={styles.label}>Assigned To</label>
+              <div style={form.field}>
+                <label style={form.label}>Assigned To</label>
                 <input
                   type="text"
                   value={user?.name}
-                  style={{ ...styles.input, backgroundColor: "#f3f4f6" }}
+                  style={{ ...form.input, backgroundColor: "#f3f4f6" }}
                   disabled
                 />
               </div>
             )}
 
-            <div style={styles.field}>
-              <label style={styles.label}>
+            <div style={form.field}>
+              <label style={form.label}>
                 Supporters (hold Ctrl for multiple)
               </label>
               <select
                 multiple
                 value={editForm.supporters}
                 onChange={(e) => handleMultiSelect(e, "supporters")}
-                style={styles.multiSelect}
+                style={form.multiSelect}
               >
                 {allUsers.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -367,51 +368,51 @@ export default function TaskDetail() {
               </select>
             </div>
 
-            <div style={styles.field}>
-              <label style={styles.label}>Due Date *</label>
+            <div style={form.field}>
+              <label style={form.label}>Due Date *</label>
               <input
                 type="date"
                 value={editForm.due_date}
                 onChange={(e) =>
                   setEditForm({ ...editForm, due_date: e.target.value })
                 }
-                style={styles.input}
+                style={form.input}
               />
             </div>
 
-            <div style={styles.field}>
-              <label style={styles.label}>Resolution</label>
+            <div style={form.field}>
+              <label style={form.label}>Resolution</label>
               <textarea
                 value={editForm.resolution}
                 onChange={(e) =>
                   setEditForm({ ...editForm, resolution: e.target.value })
                 }
-                style={styles.textarea}
+                style={form.textarea}
                 rows={2}
               />
             </div>
 
-            <div style={styles.field}>
-              <label style={styles.label}>Comment</label>
+            <div style={form.field}>
+              <label style={form.label}>Comment</label>
               <textarea
                 value={editForm.comment}
                 onChange={(e) =>
                   setEditForm({ ...editForm, comment: e.target.value })
                 }
-                style={styles.textarea}
+                style={form.textarea}
                 rows={2}
               />
             </div>
 
-            <div style={styles.modalButtons}>
+            <div style={modalStyles.buttons}>
               <button
-                style={styles.cancelButton}
+                style={buttons.cancel}
                 onClick={() => setShowEditModal(false)}
               >
                 Cancel
               </button>
               <button
-                style={styles.saveButton}
+                style={buttons.primary}
                 onClick={handleEditSave}
                 disabled={saving}
               >
@@ -424,249 +425,3 @@ export default function TaskDetail() {
     </div>
   );
 }
-
-const styles = {
-  container: { minHeight: "100vh", backgroundColor: "#f3f4f6" },
-  content: { padding: "2rem", maxWidth: "900px", margin: "0 auto" },
-  error: {
-    backgroundColor: "#fee2e2",
-    color: "#dc2626",
-    padding: "0.75rem",
-    borderRadius: "4px",
-    marginBottom: "1rem",
-  },
-  loadingText: { textAlign: "center", color: "#6b7280", padding: "2rem" },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: "1rem",
-  },
-  title: { color: "#111827", margin: "0 0 0.25rem 0" },
-  ticketId: { color: "#6b7280", margin: 0, fontSize: "0.9rem" },
-  headerActions: { display: "flex", gap: "0.5rem" },
-  editButton: {
-    backgroundColor: "#fef3c7",
-    color: "#d97706",
-    border: "none",
-    padding: "0.5rem 1rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-  },
-  deleteButton: {
-    backgroundColor: "#fee2e2",
-    color: "#dc2626",
-    border: "none",
-    padding: "0.5rem 1rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-  },
-  badges: { display: "flex", gap: "0.5rem", marginBottom: "1.5rem" },
-  badgeShift: {
-    backgroundColor: "#f3e8ff",
-    color: "#7c3aed",
-    padding: "0.2rem 0.6rem",
-    borderRadius: "9999px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-  },
-  badgeHigh: {
-    backgroundColor: "#fee2e2",
-    color: "#dc2626",
-    padding: "0.2rem 0.6rem",
-    borderRadius: "9999px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-  },
-  badgeMedium: {
-    backgroundColor: "#fef3c7",
-    color: "#d97706",
-    padding: "0.2rem 0.6rem",
-    borderRadius: "9999px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-  },
-  badgeLow: {
-    backgroundColor: "#dcfce7",
-    color: "#16a34a",
-    padding: "0.2rem 0.6rem",
-    borderRadius: "9999px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-  },
-  badgeOngoing: {
-    backgroundColor: "#dbeafe",
-    color: "#2563eb",
-    padding: "0.2rem 0.6rem",
-    borderRadius: "9999px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-  },
-  badgeClosed: {
-    backgroundColor: "#dcfce7",
-    color: "#16a34a",
-    padding: "0.2rem 0.6rem",
-    borderRadius: "9999px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-  },
-  badgeOnHold: {
-    backgroundColor: "#f3f4f6",
-    color: "#6b7280",
-    padding: "0.2rem 0.6rem",
-    borderRadius: "9999px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-  },
-  grid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(4, 1fr)",
-    gap: "1rem",
-    marginBottom: "1.5rem",
-  },
-  card: {
-    backgroundColor: "#ffffff",
-    padding: "1rem",
-    borderRadius: "8px",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-  },
-  cardLabel: {
-    color: "#6b7280",
-    fontSize: "0.8rem",
-    margin: "0 0 0.25rem 0",
-    fontWeight: "500",
-  },
-  cardValue: { color: "#111827", fontWeight: "600", margin: 0 },
-  section: {
-    backgroundColor: "#ffffff",
-    padding: "1.25rem",
-    borderRadius: "8px",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-    marginBottom: "1rem",
-  },
-  sectionTitle: { color: "#374151", margin: "0 0 0.75rem 0", fontSize: "1rem" },
-  peopleList: { display: "flex", flexWrap: "wrap", gap: "0.5rem" },
-  personBadge: {
-    backgroundColor: "#dbeafe",
-    color: "#2563eb",
-    padding: "0.3rem 0.75rem",
-    borderRadius: "9999px",
-    fontSize: "0.85rem",
-    fontWeight: "500",
-  },
-  empty: { color: "#9ca3af", margin: 0, fontSize: "0.9rem" },
-  textBox: {
-    backgroundColor: "#f9fafb",
-    padding: "0.75rem",
-    borderRadius: "4px",
-    color: "#374151",
-    fontSize: "0.9rem",
-    lineHeight: "1.5",
-  },
-  // Modal styles
-  modalOverlay: {
-    position: "fixed",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 1000,
-  },
-  modal: {
-    backgroundColor: "#ffffff",
-    borderRadius: "8px",
-    padding: "2rem",
-    width: "90%",
-    maxWidth: "600px",
-    maxHeight: "90vh",
-    overflowY: "auto",
-    boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
-  },
-  modalTitle: {
-    margin: "0 0 1.5rem 0",
-    fontSize: "1.5rem",
-    fontWeight: "600",
-    color: theme.primary,
-  },
-  formError: {
-    backgroundColor: "#fee2e2",
-    color: "#dc2626",
-    padding: "0.75rem",
-    borderRadius: "4px",
-    marginBottom: "1rem",
-  },
-  field: { marginBottom: "1rem", flex: 1 },
-  label: {
-    display: "block",
-    marginBottom: "0.5rem",
-    fontSize: "0.9rem",
-    fontWeight: "500",
-    color: "#374151",
-  },
-  input: {
-    backgroundColor: "white",
-    color: "black",
-    width: "100%",
-    padding: "0.6rem",
-    border: "1px solid #d1d5db",
-    borderRadius: "4px",
-    fontSize: "0.9rem",
-    boxSizing: "border-box",
-  },
-  textarea: {
-    backgroundColor: "white",
-    color: "black",
-    width: "100%",
-    padding: "0.6rem",
-    border: "1px solid #d1d5db",
-    borderRadius: "4px",
-    fontSize: "0.9rem",
-    fontFamily: "inherit",
-    resize: "vertical",
-    boxSizing: "border-box",
-  },
-  multiSelect: {
-    backgroundColor: "white",
-    color: "black",
-    width: "100%",
-    padding: "0.6rem",
-    border: "1px solid #d1d5db",
-    borderRadius: "4px",
-    fontSize: "0.9rem",
-    minHeight: "100px",
-    boxSizing: "border-box",
-  },
-  modalRow: { display: "flex", gap: "1rem", marginBottom: "0" },
-  modalButtons: {
-    display: "flex",
-    gap: "1rem",
-    justifyContent: "flex-end",
-    marginTop: "2rem",
-  },
-  cancelButton: {
-    backgroundColor: "#f3f4f6",
-    color: "#374151",
-    border: "none",
-    padding: "0.6rem 1.25rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-    fontWeight: "500",
-  },
-  saveButton: {
-    backgroundColor: theme.primary,
-    color: "#ffffff",
-    border: "none",
-    padding: "0.6rem 1.25rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-    fontWeight: "500",
-  },
-};

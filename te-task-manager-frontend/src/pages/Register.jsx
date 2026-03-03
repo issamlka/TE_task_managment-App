@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import AuthLayout from "../components/AuthLayout";
-import theme from "../theme";
+import { authFormStyles as styles } from "../styles/auth.styles";
 
 export default function Register() {
   const [name, setName] = useState("");
@@ -42,8 +42,23 @@ export default function Register() {
 
   return (
     <AuthLayout>
-      <h3 style={styles.title}>TE Task Manager</h3>
-      <p style={styles.subtitle}>Create your account</p>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "0.5rem",
+          marginBottom: "0.25rem",
+        }}
+      >
+        <img
+          src="/assets/images/te_square.png"
+          style={{ width: "35px", height: "35px", objectFit: "contain" }}
+          alt="logo"
+        />
+        <h3 style={styles.title}>Task Manager</h3>
+      </div>
+      <p style={styles.subtitle}>create your account</p>
 
       {error && <p style={styles.error}>{error}</p>}
 
@@ -101,74 +116,12 @@ export default function Register() {
         </button>
       </form>
 
-      <p style={styles.loginText}>
+      <p style={styles.footerText}>
         Already have an account?{" "}
-        <span style={styles.loginLink} onClick={() => navigate("/login")}>
+        <span style={styles.footerLink} onClick={() => navigate("/login")}>
           Sign in
         </span>
       </p>
     </AuthLayout>
   );
 }
-
-const styles = {
-  title: {
-    textAlign: "center",
-    marginBottom: "0.25rem",
-    color: "#111827",
-    fontWeight: "600",
-  },
-  subtitle: {
-    textAlign: "center",
-    color: "#6b7280",
-    marginBottom: "1.5rem",
-  },
-  error: {
-    backgroundColor: "#fee2e2",
-    color: "#dc2626",
-    padding: "0.75rem",
-    borderRadius: "4px",
-    marginBottom: "1rem",
-    textAlign: "center",
-  },
-  field: {
-    marginBottom: "1rem",
-  },
-  label: {
-    display: "block",
-    marginBottom: "0.25rem",
-    color: "#374151",
-    fontWeight: "500",
-  },
-  input: {
-    width: "100%",
-    padding: "0.625rem",
-    border: "1px solid #b3b3b3",
-    borderRadius: "4px",
-    fontSize: "1rem",
-    boxSizing: "border-box",
-    backgroundColor: "#ffffff",
-    color: "black",
-  },
-  button: {
-    width: "100%",
-    padding: "0.75rem",
-    backgroundColor: theme.primary,
-    color: "#ffffff",
-    border: "none",
-    borderRadius: "4px",
-    fontSize: "1rem",
-    cursor: "pointer",
-    marginTop: "0.5rem",
-  },
-  loginText: {
-    textAlign: "center",
-    marginTop: "1rem",
-    color: "#6b7280",
-  },
-  loginLink: {
-    color: theme.primary,
-    cursor: "pointer",
-    fontWeight: "500",
-  },
-};

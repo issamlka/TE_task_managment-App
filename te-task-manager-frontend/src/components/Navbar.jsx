@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useState } from "react";
 import theme from "../theme";
+import { navbarStyles as styles } from "../styles/navbar.styles";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -10,6 +11,7 @@ export default function Navbar() {
   const [adminHover, setAdminHover] = useState(false);
   const [tasksHover, setTasksHover] = useState(false);
   const [dashboardHover, setDashboardHover] = useState(false);
+
   const handleLogout = async () => {
     await logout();
     navigate("/login");
@@ -79,38 +81,3 @@ export default function Navbar() {
     </nav>
   );
 }
-
-const styles = {
-  navbar: {
-    backgroundColor: theme.primary,
-    padding: "1rem 2rem",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    position: "sticky",
-    top: 0,
-    zIndex: 999,
-    boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-  },
-  navTitle: { color: "#ffffff", margin: 0, fontSize: "1.25rem" },
-  navRight: { display: "flex", alignItems: "center", gap: "1rem" },
-  navUser: { color: "#ffffff", fontSize: "0.9rem" },
-  navButton: {
-    backgroundColor: "transparent",
-    color: "#ffffff",
-    padding: "0.4rem 1rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-    transition: "background-color 0.3s ease", // Add this line for smooth transition
-  },
-  logoutButton: {
-    backgroundColor: "transparent",
-    color: "#ffffff",
-    padding: "0.4rem 1rem",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "0.9rem",
-    transition: "background-color 0.3s ease", // Add this line for smooth transition
-  },
-};
