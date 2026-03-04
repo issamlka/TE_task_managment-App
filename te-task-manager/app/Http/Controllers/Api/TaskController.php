@@ -130,35 +130,47 @@ class TaskController extends Controller
     public function update(Request $request, $id)
     {
         $user = $request->user();
-        $task = Task::findOrFail($id);
+        $task = Task::with(['assignees'])->findOrFail($id);
 
-        // only admin or task creator can edit
-        if (!$user->isAdmin() && $task->created_by !== $user->id) {
+        $isAdmin   = $user->isAdmin();
+        $isCreator = $task->created_by === $user->id;
+        $isAssignee = $task->assignees->contains('id', $user->id);
+
+        // deny if none of the above
+        if (!$isAdmin && !$isCreator && !$isAssignee) {
             return response()->json([
                 'message' => 'You do not have permission to edit this task.'
             ], 403);
         }
 
         $request->validate([
-            'title'       => 'sometimes|string|max:255',
-            'ticket_id'   => 'sometimes|string|max:255',
-            'shift'       => 'sometimes|in:morning,afternoon,night',
-            'debut_date'  => 'sometimes|date',
-            'end_date'    => 'nullable|date|after_or_equal:debut_date',
-            'due_date'    => 'sometimes|date',
-            'priority'    => 'sometimes|in:high,medium,low',
-            'status'      => 'sometimes|in:ongoing,closed,on hold',
-            'resolution'  => 'nullable|string',
-            'comment'     => 'nullable|string',
-            'assignees'   => 'sometimes|array',
-            'assignees.*' => 'exists:users,id',
-            'supporters'  => 'nullable|array',
+            'title'        => 'sometimes|string|max:255',
+            'ticket_id'    => 'sometimes|string|max:255',
+            'shift'        => 'sometimes|in:morning,afternoon,night',
+            'debut_date'   => 'sometimes|date',
+            'end_date'     => 'nullable|date|after_or_equal:debut_date',
+            'due_date'     => 'sometimes|date',
+            'priority'     => 'sometimes|in:high,medium,low',
+            'status'       => 'sometimes|in:ongoing,closed,on hold',
+            'resolution'   => 'nullable|string',
+            'comment'      => 'nullable|string',
+            'assignees'    => 'sometimes|array',
+            'assignees.*'  => 'exists:users,id',
+            'supporters'   => 'nullable|array',
             'supporters.*' => 'exists:users,id',
         ]);
 
+        // assignees can only update these fields
+        if ($isAssignee && !$isAdmin && !$isCreator) {
+            $task->update($request->only(['status', 'resolution', 'comment']));
+            return response()->json(
+                $task->load(['creator', 'assignees', 'supporters'])
+            );
+        }
+
+        // admin or creator can update everything
         $task->update($request->except(['assignees', 'supporters']));
 
-        // sync updates the pivot table — adds new, removes old
         if ($request->has('assignees')) {
             $task->assignees()->sync($request->assignees);
         }

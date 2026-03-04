@@ -117,7 +117,7 @@ export default function TaskList() {
   const handlePendingFileAdd = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    setPendingFiles((prev) => [...prev, file]); // ← use prev instead of pendingFiles
+    setPendingFiles((prev) => [...prev, file]);
     e.target.value = "";
   };
 
@@ -138,7 +138,6 @@ export default function TaskList() {
       const response = await api.post("/tasks", taskForm);
       const newTaskId = response.data.id;
 
-      // upload pending attachments one by one
       for (const file of pendingFiles) {
         const formData = new FormData();
         formData.append("file", file);
@@ -173,8 +172,29 @@ export default function TaskList() {
     setTaskForm({ ...taskForm, [field]: selected });
   };
 
+  // permission helpers
+  const isAdmin = user?.role === "admin";
+  const isCreator = (task) => task.created_by === user?.id;
+  const isAssignee = (task) => task.assignees?.some((a) => a.id === user?.id);
+  const assigneeFields = ["status"];
+
+  const canEdit = (task) => isAdmin || isCreator(task) || isAssignee(task);
+
+  const canEditField = (task, field) => {
+    if (isAdmin || isCreator(task)) return true;
+    if (isAssignee(task)) return assigneeFields.includes(field);
+    return false;
+  };
+
+  const getEditTitle = (task, field) => {
+    if (canEditField(task, field)) return "Double-click to edit";
+    if (canEdit(task)) return ""; // can edit task but not this field
+    return "";
+  };
+
   const startEdit = (task, field) => {
-    if (user?.role !== "admin" && task.created_by !== user?.id) return;
+    if (!canEditField(task, field)) return;
+
     let value;
     if (field === "assignees") {
       value = task.assignees.map((a) => a.id);
@@ -229,16 +249,14 @@ export default function TaskList() {
   const isEditing = (taskId, field) =>
     editingCell?.taskId === taskId && editingCell?.field === field;
 
-  const canEdit = (task) =>
-    user?.role === "admin" || task.created_by === user?.id;
-
   const renderCell = (task, field, displayValue) => {
     if (!isEditing(task.id, field)) {
+      const editTitle = getEditTitle(task, field);
       return (
         <span
           onDoubleClick={() => startEdit(task, field)}
-          style={{ cursor: canEdit(task) ? "pointer" : "default" }}
-          title={canEdit(task) ? "Double-click to edit" : ""}
+          style={{ cursor: editTitle ? "pointer" : "default" }}
+          title={editTitle}
         >
           {displayValue}
         </span>
@@ -811,7 +829,6 @@ export default function TaskList() {
               <div style={form.field}>
                 <label style={form.label}>Attachments</label>
 
-                {/* pending files list */}
                 {pendingFiles.length > 0 && (
                   <div
                     style={{
@@ -868,7 +885,6 @@ export default function TaskList() {
                   </div>
                 )}
 
-                {/* add file button */}
                 <label
                   style={{
                     display: "inline-block",
