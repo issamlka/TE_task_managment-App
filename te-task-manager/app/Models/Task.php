@@ -21,6 +21,7 @@ class Task extends Model
         'status',
         'resolution',
         'comment',
+        'closed_at',
         'created_by',
     ];
 

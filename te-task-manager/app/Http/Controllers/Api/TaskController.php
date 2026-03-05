@@ -39,19 +39,19 @@ class TaskController extends Controller
         $user = $request->user();
 
         $request->validate([
-            'title'       => 'required|string|max:255',
-            'ticket_id'   => 'required|string|max:255',
-            'shift'       => 'required|in:morning,afternoon,night',
-            'debut_date'  => 'required|date',
-            'end_date'    => 'nullable|date|after_or_equal:debut_date',
-            'due_date'    => 'required|date',
-            'priority'    => 'required|in:high,medium,low',
-            'status'      => 'required|in:ongoing,closed,on hold',
-            'resolution'  => 'nullable|string',
-            'comment'     => 'nullable|string',
-            'assignees'   => 'sometimes|array',
-            'assignees.*' => 'exists:users,id',
-            'supporters'  => 'nullable|array',
+            'title'        => 'required|string|max:255',
+            'ticket_id'    => 'nullable|string|max:255',
+            'shift'        => 'required|in:morning,afternoon,night',
+            'debut_date'   => 'required|date',
+            'end_date'     => 'nullable|date|after_or_equal:debut_date',
+            'due_date'     => 'required|date',
+            'priority'     => 'required|in:high,medium,low',
+            'status'       => 'required|in:ongoing,closed,on hold',
+            'resolution'   => 'nullable|string',
+            'comment'      => 'nullable|string',
+            'assignees'    => 'sometimes|array',
+            'assignees.*'  => 'exists:users,id',
+            'supporters'   => 'nullable|array',
             'supporters.*' => 'exists:users,id',
         ]);
 
@@ -65,7 +65,7 @@ class TaskController extends Controller
         // create the task
         $task = Task::create([
             'title'      => $request->title,
-            'ticket_id'  => $request->ticket_id,
+            'ticket_id'  => $request->ticket_id ?? null,
             'shift'      => $request->shift,
             'debut_date' => $request->debut_date,
             'end_date'   => $request->end_date,
@@ -85,7 +85,7 @@ class TaskController extends Controller
             $task->supporters()->attach($request->supporters);
         }
 
-        // after sync assignees
+        // send email to assignees
         foreach ($task->assignees as $assignee) {
             Mail::to($assignee->email)->send(new TaskAssigned($task, $assignee));
         }
@@ -130,10 +130,10 @@ class TaskController extends Controller
     public function update(Request $request, $id)
     {
         $user = $request->user();
-        $task = Task::with(['assignees'])->findOrFail($id);
+        $task = Task::with(['assignees', 'supporters'])->findOrFail($id);
 
-        $isAdmin   = $user->isAdmin();
-        $isCreator = $task->created_by === $user->id;
+        $isAdmin    = $user->isAdmin();
+        $isCreator  = $task->created_by === $user->id;
         $isAssignee = $task->assignees->contains('id', $user->id);
 
         // deny if none of the above
@@ -145,7 +145,7 @@ class TaskController extends Controller
 
         $request->validate([
             'title'        => 'sometimes|string|max:255',
-            'ticket_id'    => 'sometimes|string|max:255',
+            'ticket_id'    => 'nullable|string|max:255',
             'shift'        => 'sometimes|in:morning,afternoon,night',
             'debut_date'   => 'sometimes|date',
             'end_date'     => 'nullable|date|after_or_equal:debut_date',
@@ -160,23 +160,63 @@ class TaskController extends Controller
             'supporters.*' => 'exists:users,id',
         ]);
 
-        // assignees can only update these fields
+        // assignees can only update status, resolution, comment
         if ($isAssignee && !$isAdmin && !$isCreator) {
-            $task->update($request->only(['status', 'resolution', 'comment']));
+            $data = $request->only(['status', 'resolution', 'comment']);
+
+            if (isset($data['status'])) {
+                if ($data['status'] === 'closed' && $task->status !== 'closed') {
+                    $data['closed_at'] = now();
+                } elseif ($data['status'] !== 'closed') {
+                    $data['closed_at'] = null;
+                }
+            }
+
+            $task->update($data);
+
             return response()->json(
                 $task->load(['creator', 'assignees', 'supporters'])
             );
         }
 
-        // admin or creator can update everything
-        $task->update($request->except(['assignees', 'supporters']));
+        // admin or creator — full update
+        $data = $request->except(['assignees', 'supporters']);
 
-        if ($request->has('assignees')) {
-            $task->assignees()->sync($request->assignees);
+        if (isset($data['status'])) {
+            if ($data['status'] === 'closed' && $task->status !== 'closed') {
+                $data['closed_at'] = now();
+            } elseif ($data['status'] !== 'closed') {
+                $data['closed_at'] = null;
+            }
         }
 
+        $task->update($data);
+
+        // sync assignees and email newly added ones
+        if ($request->has('assignees')) {
+            $oldAssigneeIds = $task->assignees->pluck('id')->toArray();
+            $newAssigneeIds = $request->assignees;
+            $task->assignees()->sync($newAssigneeIds);
+
+            $task->load('assignees');
+            $addedAssigneeIds = array_diff($newAssigneeIds, $oldAssigneeIds);
+            foreach ($task->assignees->whereIn('id', $addedAssigneeIds) as $assignee) {
+                Mail::to($assignee->email)->send(new TaskAssigned($task, $assignee));
+            }
+        }
+
+        // sync supporters and email newly added ones
         if ($request->has('supporters')) {
-            $task->supporters()->sync($request->supporters);
+            $oldSupporterIds = $task->supporters->pluck('id')->toArray();
+            $newSupporterIds = $request->supporters;
+            $task->supporters()->sync($newSupporterIds);
+
+            $task->load('supporters');
+            $addedSupporterIds = array_diff($newSupporterIds, $oldSupporterIds);
+            $assigneeNames = $task->assignees->pluck('name')->join(', ');
+            foreach ($task->supporters->whereIn('id', $addedSupporterIds) as $supporter) {
+                Mail::to($supporter->email)->send(new TaskAssigned($task, $supporter, true, $assigneeNames));
+            }
         }
 
         return response()->json(
@@ -184,6 +224,7 @@ class TaskController extends Controller
         );
     }
 
+    // DELETE /api/tasks/{id} — delete a task
     public function destroy(Request $request, $id)
     {
         $user = $request->user();

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
@@ -19,6 +19,7 @@ import { taskListStyles } from "../styles/tasklist.styles";
 export default function TaskList() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -31,6 +32,7 @@ export default function TaskList() {
   const [pendingFiles, setPendingFiles] = useState([]);
 
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(5);
 
@@ -41,13 +43,21 @@ export default function TaskList() {
     debut_date: "",
     end_date: "",
     due_date: "",
-    priority: "medium",
+    priority: "",
     status: "ongoing",
     resolution: "",
     comment: "",
     assignees: [],
     supporters: [],
   });
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setShowModal(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   useEffect(() => {
     api
@@ -67,17 +77,26 @@ export default function TaskList() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (location.state?.filter) {
+      setStatusFilter(location.state.filter);
+    }
+  }, [location.state]);
+
   const filtered = tasks.filter((task) => {
     const q = search.toLowerCase();
-    return (
+    const matchesSearch =
       task.title?.toLowerCase().includes(q) ||
       task.ticket_id?.toLowerCase().includes(q) ||
       task.shift?.toLowerCase().includes(q) ||
       task.priority?.toLowerCase().includes(q) ||
       task.status?.toLowerCase().includes(q) ||
       task.assignees?.some((a) => a.name.toLowerCase().includes(q)) ||
-      task.supporters?.some((s) => s.name.toLowerCase().includes(q))
-    );
+      task.supporters?.some((s) => s.name.toLowerCase().includes(q));
+
+    const matchesStatus = statusFilter ? task.status === statusFilter : true;
+
+    return matchesSearch && matchesStatus;
   });
 
   const totalPages =
@@ -420,6 +439,22 @@ export default function TaskList() {
                 <span style={{ ...tableStyles.count, color: "#000000" }}>
                   of {filtered.length} task{filtered.length !== 1 ? "s" : ""}
                 </span>
+                {statusFilter && (
+                  <button
+                    onClick={() => setStatusFilter("")}
+                    style={{
+                      padding: "0.3rem 0.75rem",
+                      backgroundColor: "#fee2e2",
+                      color: "#dc2626",
+                      border: "1px solid #fca5a5",
+                      borderRadius: "4px",
+                      cursor: "pointer",
+                      fontSize: "0.8rem",
+                    }}
+                  >
+                    ✕ {statusFilter}
+                  </button>
+                )}
               </div>
               <input
                 type="text"
@@ -507,7 +542,7 @@ export default function TaskList() {
                           textOverflow: "ellipsis",
                         }}
                       >
-                        {renderCell(task, "ticket_id", task.ticket_id)}
+                        {renderCell(task, "ticket_id", task.ticket_id || "—")}
                       </td>
                       <td style={tableStyles.tdCenter}>
                         {renderCell(task, "shift", task.shift)}
@@ -637,116 +672,152 @@ export default function TaskList() {
       {showModal && (
         <div style={modalStyles.overlay}>
           <div style={modalStyles.box}>
-            <h3 style={modalStyles.title}>Create New Task</h3>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!saving) handleCreateTask();
+              }}
+              style={{ display: "block" }}
+            >
+              <h3 style={modalStyles.title}>Create New Task</h3>
 
-            {formError && <p style={form.formError}>{formError}</p>}
+              {formError && <p style={form.formError}>{formError}</p>}
 
-            <div style={form.field}>
-              <label style={form.label}>Title *</label>
-              <input
-                type="text"
-                value={taskForm.title}
-                onChange={(e) =>
-                  setTaskForm({ ...taskForm, title: e.target.value })
-                }
-                style={form.input}
-                placeholder="Task title"
-              />
-            </div>
-
-            <div style={form.row}>
               <div style={form.field}>
-                <label style={form.label}>Debut Date *</label>
+                <label style={form.label}>Title *</label>
                 <input
-                  type="date"
-                  value={taskForm.debut_date}
+                  type="text"
+                  value={taskForm.title}
                   onChange={(e) =>
-                    setTaskForm({ ...taskForm, debut_date: e.target.value })
+                    setTaskForm({ ...taskForm, title: e.target.value })
                   }
                   style={form.input}
+                  placeholder="Task title"
                 />
               </div>
+
+              <div style={form.row}>
+                <div style={form.field}>
+                  <label style={form.label}>Debut Date *</label>
+                  <input
+                    type="date"
+                    value={taskForm.debut_date}
+                    onChange={(e) =>
+                      setTaskForm({ ...taskForm, debut_date: e.target.value })
+                    }
+                    style={form.input}
+                  />
+                </div>
+                <div style={form.field}>
+                  <label style={form.label}>End Date</label>
+                  <input
+                    type="date"
+                    value={taskForm.end_date}
+                    onChange={(e) =>
+                      setTaskForm({ ...taskForm, end_date: e.target.value })
+                    }
+                    style={form.input}
+                  />
+                </div>
+              </div>
+
               <div style={form.field}>
-                <label style={form.label}>End Date</label>
+                <label style={form.label}>Ticket ID</label>
                 <input
-                  type="date"
-                  value={taskForm.end_date}
+                  type="text"
+                  value={taskForm.ticket_id}
                   onChange={(e) =>
-                    setTaskForm({ ...taskForm, end_date: e.target.value })
+                    setTaskForm({ ...taskForm, ticket_id: e.target.value })
                   }
                   style={form.input}
+                  placeholder="TKT-001"
                 />
               </div>
-            </div>
 
-            <div style={form.field}>
-              <label style={form.label}>Ticket ID *</label>
-              <input
-                type="text"
-                value={taskForm.ticket_id}
-                onChange={(e) =>
-                  setTaskForm({ ...taskForm, ticket_id: e.target.value })
-                }
-                style={form.input}
-                placeholder="TKT-001"
-              />
-            </div>
-
-            <div style={form.field}>
-              <label style={form.label}>Shift *</label>
-              <select
-                value={taskForm.shift}
-                onChange={(e) =>
-                  setTaskForm({ ...taskForm, shift: e.target.value })
-                }
-                style={form.input}
-              >
-                <option value="morning">Morning</option>
-                <option value="afternoon">Afternoon</option>
-                <option value="night">Night</option>
-              </select>
-            </div>
-
-            <div style={form.row}>
               <div style={form.field}>
-                <label style={form.label}>Priority *</label>
+                <label style={form.label}>Shift *</label>
                 <select
-                  value={taskForm.priority}
+                  value={taskForm.shift}
                   onChange={(e) =>
-                    setTaskForm({ ...taskForm, priority: e.target.value })
+                    setTaskForm({ ...taskForm, shift: e.target.value })
                   }
                   style={form.input}
                 >
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
+                  <option value="morning">Morning</option>
+                  <option value="afternoon">Afternoon</option>
+                  <option value="night">Night</option>
                 </select>
               </div>
-              <div style={form.field}>
-                <label style={form.label}>Status *</label>
-                <select
-                  value={taskForm.status}
-                  onChange={(e) =>
-                    setTaskForm({ ...taskForm, status: e.target.value })
-                  }
-                  style={form.input}
-                >
-                  <option value="ongoing">Ongoing</option>
-                  <option value="closed">Closed</option>
-                  <option value="on hold">On Hold</option>
-                </select>
-              </div>
-            </div>
 
-            {user?.role === "admin" ? (
+              <div style={form.row}>
+                <div style={form.field}>
+                  <label style={form.label}>Priority *</label>
+                  <select
+                    value={taskForm.priority}
+                    onChange={(e) =>
+                      setTaskForm({ ...taskForm, priority: e.target.value })
+                    }
+                    style={form.input}
+                  >
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
+                </div>
+                <div style={form.field}>
+                  <label style={form.label}>Status *</label>
+                  <select
+                    value={taskForm.status}
+                    onChange={(e) =>
+                      setTaskForm({ ...taskForm, status: e.target.value })
+                    }
+                    style={form.input}
+                  >
+                    <option value="ongoing">Ongoing</option>
+                    <option value="closed">Closed</option>
+                    <option value="on hold">On Hold</option>
+                  </select>
+                </div>
+              </div>
+
+              {user?.role === "admin" ? (
+                <div style={form.field}>
+                  <label style={form.label}>
+                    Assignees * (hold Ctrl for multiple)
+                  </label>
+                  <select
+                    multiple
+                    value={taskForm.assignees}
+                    onChange={(e) => handleMultiSelect(e, "assignees")}
+                    style={form.multiSelect}
+                  >
+                    {allUsers.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name} ({u.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div style={form.field}>
+                  <label style={form.label}>Assigned To</label>
+                  <input
+                    type="text"
+                    value={user?.name}
+                    style={{ ...form.input, backgroundColor: "#f3f4f6" }}
+                    disabled
+                  />
+                </div>
+              )}
+
               <div style={form.field}>
                 <label style={form.label}>
-                  Assignees * (hold Ctrl for multiple)
+                  Supporters (hold Ctrl for multiple)
                 </label>
                 <select
                   multiple
-                  value={taskForm.assignees}
-                  onChange={(e) => handleMultiSelect(e, "assignees")}
+                  value={taskForm.supporters}
+                  onChange={(e) => handleMultiSelect(e, "supporters")}
                   style={form.multiSelect}
                 >
                   {allUsers.map((u) => (
@@ -756,172 +827,141 @@ export default function TaskList() {
                   ))}
                 </select>
               </div>
-            ) : (
+
               <div style={form.field}>
-                <label style={form.label}>Assigned To</label>
+                <label style={form.label}>Due Date *</label>
                 <input
-                  type="text"
-                  value={user?.name}
-                  style={{ ...form.input, backgroundColor: "#f3f4f6" }}
-                  disabled
+                  type="date"
+                  value={taskForm.due_date}
+                  onChange={(e) =>
+                    setTaskForm({ ...taskForm, due_date: e.target.value })
+                  }
+                  style={form.input}
                 />
               </div>
-            )}
 
-            <div style={form.field}>
-              <label style={form.label}>
-                Supporters (hold Ctrl for multiple)
-              </label>
-              <select
-                multiple
-                value={taskForm.supporters}
-                onChange={(e) => handleMultiSelect(e, "supporters")}
-                style={form.multiSelect}
-              >
-                {allUsers.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} ({u.role})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div style={form.field}>
-              <label style={form.label}>Due Date *</label>
-              <input
-                type="date"
-                value={taskForm.due_date}
-                onChange={(e) =>
-                  setTaskForm({ ...taskForm, due_date: e.target.value })
-                }
-                style={form.input}
-              />
-            </div>
-
-            <div style={form.field}>
-              <label style={form.label}>Resolution</label>
-              <textarea
-                value={taskForm.resolution}
-                onChange={(e) =>
-                  setTaskForm({ ...taskForm, resolution: e.target.value })
-                }
-                style={form.textarea}
-                rows={2}
-                placeholder="How was this resolved?"
-              />
-            </div>
-
-            <div style={form.field}>
-              <label style={form.label}>Comment</label>
-              <textarea
-                value={taskForm.comment}
-                onChange={(e) =>
-                  setTaskForm({ ...taskForm, comment: e.target.value })
-                }
-                style={form.textarea}
-                rows={2}
-                placeholder="Additional notes..."
-              />
-            </div>
-
-            {/* Attachments - admin only */}
-            {user?.role === "admin" && (
               <div style={form.field}>
-                <label style={form.label}>Attachments</label>
+                <label style={form.label}>Resolution</label>
+                <textarea
+                  value={taskForm.resolution}
+                  onChange={(e) =>
+                    setTaskForm({ ...taskForm, resolution: e.target.value })
+                  }
+                  style={form.textarea}
+                  rows={2}
+                  placeholder="How was this resolved?"
+                />
+              </div>
 
-                {pendingFiles.length > 0 && (
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.4rem",
-                      marginBottom: "0.75rem",
-                    }}
-                  >
-                    {pendingFiles.map((file, index) => (
-                      <div
-                        key={index}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          backgroundColor: "#f9fafb",
-                          padding: "0.5rem 0.75rem",
-                          borderRadius: "4px",
-                          border: "1px solid #e5e7eb",
-                        }}
-                      >
+              <div style={form.field}>
+                <label style={form.label}>Comment</label>
+                <textarea
+                  value={taskForm.comment}
+                  onChange={(e) =>
+                    setTaskForm({ ...taskForm, comment: e.target.value })
+                  }
+                  style={form.textarea}
+                  rows={2}
+                  placeholder="Additional notes..."
+                />
+              </div>
+
+              {/* Attachments - admin only */}
+              {user?.role === "admin" && (
+                <div style={form.field}>
+                  <label style={form.label}>Attachments</label>
+
+                  {pendingFiles.length > 0 && (
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "0.4rem",
+                        marginBottom: "0.75rem",
+                      }}
+                    >
+                      {pendingFiles.map((file, index) => (
                         <div
+                          key={index}
                           style={{
                             display: "flex",
+                            justifyContent: "space-between",
                             alignItems: "center",
-                            gap: "0.5rem",
+                            backgroundColor: "#f9fafb",
+                            padding: "0.5rem 0.75rem",
+                            borderRadius: "4px",
+                            border: "1px solid #e5e7eb",
                           }}
                         >
-                          <span>📎</span>
-                          <span
-                            style={{ fontSize: "0.85rem", color: "#374151" }}
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "0.5rem",
+                            }}
                           >
-                            {file.name}
-                          </span>
-                          <span
-                            style={{ fontSize: "0.75rem", color: "#6b7280" }}
+                            <span>📎</span>
+                            <span
+                              style={{ fontSize: "0.85rem", color: "#374151" }}
+                            >
+                              {file.name}
+                            </span>
+                            <span
+                              style={{ fontSize: "0.75rem", color: "#6b7280" }}
+                            >
+                              · {formatFileSize(file.size)}
+                            </span>
+                          </div>
+                          <button
+                            onClick={() => handlePendingFileRemove(index)}
+                            style={{
+                              ...buttons.delete,
+                              padding: "0.2rem 0.5rem",
+                              fontSize: "0.75rem",
+                            }}
                           >
-                            · {formatFileSize(file.size)}
-                          </span>
+                            Remove
+                          </button>
                         </div>
-                        <button
-                          onClick={() => handlePendingFileRemove(index)}
-                          style={{
-                            ...buttons.delete,
-                            padding: "0.2rem 0.5rem",
-                            fontSize: "0.75rem",
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                      ))}
+                    </div>
+                  )}
 
-                <label
-                  style={{
-                    display: "inline-block",
-                    backgroundColor: "#f3f4f6",
-                    color: "#374151",
-                    border: "1px solid #d1d5db",
-                    padding: "0.4rem 1rem",
-                    borderRadius: "4px",
-                    cursor: "pointer",
-                    fontSize: "0.85rem",
-                  }}
+                  <label
+                    style={{
+                      display: "inline-block",
+                      backgroundColor: "#f3f4f6",
+                      color: "#374151",
+                      border: "1px solid #d1d5db",
+                      padding: "0.4rem 1rem",
+                      borderRadius: "4px",
+                      cursor: "pointer",
+                      fontSize: "0.85rem",
+                    }}
+                  >
+                    + Add File
+                    <input
+                      type="file"
+                      onChange={handlePendingFileAdd}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+                </div>
+              )}
+
+              <div style={modalStyles.buttons}>
+                <button
+                  type="button"
+                  style={buttons.cancel}
+                  onClick={() => setShowModal(false)}
                 >
-                  + Add File
-                  <input
-                    type="file"
-                    onChange={handlePendingFileAdd}
-                    style={{ display: "none" }}
-                  />
-                </label>
+                  Cancel
+                </button>
+                <button type="submit" style={buttons.primary} disabled={saving}>
+                  {saving ? "Creating..." : "Create Task"}
+                </button>
               </div>
-            )}
-
-            <div style={modalStyles.buttons}>
-              <button
-                style={buttons.cancel}
-                onClick={() => setShowModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                style={buttons.primary}
-                onClick={handleCreateTask}
-                disabled={saving}
-              >
-                {saving ? "Creating..." : "Create Task"}
-              </button>
-            </div>
+            </form>
           </div>
         </div>
       )}

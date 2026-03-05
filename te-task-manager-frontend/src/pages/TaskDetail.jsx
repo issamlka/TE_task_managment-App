@@ -32,6 +32,14 @@ export default function TaskDetail() {
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setShowEditModal(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  useEffect(() => {
     Promise.all([api.get(`/tasks/${id}`), api.get("/users")])
       .then(([taskRes, usersRes]) => {
         setTask(taskRes.data);
@@ -213,19 +221,19 @@ export default function TaskDetail() {
                 </p>
               </div>
               <div style={styles.card}>
-                <h4 style={styles.cardLabel}>End Date</h4>
-                <p style={styles.cardValue}>
-                  {task.end_date
-                    ? new Date(task.end_date).toLocaleDateString()
-                    : "—"}
-                </p>
-              </div>
-              <div style={styles.card}>
                 <h4 style={styles.cardLabel}>Due Date</h4>
                 <p style={styles.cardValue}>
                   {new Date(task.due_date).toLocaleDateString()}
                 </p>
               </div>
+              {task.status === "closed" && task.closed_at && (
+                <div style={styles.card}>
+                  <h4 style={styles.cardLabel}>Closed Date</h4>
+                  <p style={styles.cardValue}>
+                    {new Date(task.closed_at).toLocaleDateString()}
+                  </p>
+                </div>
+              )}
               <div style={styles.card}>
                 <h4 style={styles.cardLabel}>Created By</h4>
                 <p style={styles.cardValue}>{task.creator?.name}</p>
@@ -355,6 +363,13 @@ export default function TaskDetail() {
       {showEditModal && editForm && (
         <div style={modalStyles.overlay}>
           <div style={modalStyles.box}>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!saving) handleEditSave();
+              }}
+              style={{ display: "block" }}
+            >
             <h3 style={modalStyles.title}>Edit Task</h3>
 
             {editError && <p style={form.formError}>{editError}</p>}
@@ -668,19 +683,21 @@ export default function TaskDetail() {
 
             <div style={modalStyles.buttons}>
               <button
+                type="button"
                 style={buttons.cancel}
                 onClick={() => setShowEditModal(false)}
               >
                 Cancel
               </button>
               <button
+                type="submit"
                 style={buttons.primary}
-                onClick={handleEditSave}
                 disabled={saving}
               >
                 {saving ? "Saving..." : "Save Changes"}
               </button>
             </div>
+          </form>
           </div>
         </div>
       )}

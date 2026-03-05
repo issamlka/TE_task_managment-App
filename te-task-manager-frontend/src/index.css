@@ -13,6 +13,12 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(45%) sepia(85%) saturate(600%) hue-rotate(340deg)
+    brightness(95%);
+  cursor: pointer;
+}
+
 /*a {
   font-weight: 500;
   color: #646cff;
@@ -78,4 +84,24 @@ button:focus-visible {
 /* Add this to ensure everything uses border-box */
 * {
   box-sizing: border-box;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #ec5a1b;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #d14a0f;
 }

@@ -14,12 +14,12 @@ return new class extends Migration
         Schema::create('tasks', function (Blueprint $table) {
             $table->id();
             $table->string('title');
-            $table->string('ticket_id');
+            $table->string('ticket_id')->nullable();
             $table->enum('shift', ['morning', 'afternoon', 'night']);
             $table->date('debut_date');
             $table->date('end_date')->nullable();
             $table->date('due_date');
-            $table->enum('priority', ['high', 'medium', 'low'])->default('medium');
+            $table->enum('priority', ['high', 'medium', 'low']);
             $table->enum('status', ['ongoing', 'closed', 'on hold'])->default('ongoing');
             $table->text('resolution')->nullable();
             $table->text('comment')->nullable();

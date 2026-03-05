@@ -41,6 +41,15 @@ export default function Admin() {
     fetchUsers();
   }, []);
 
+  useEffect(() => {
+    if (!showModal) return;
+    const handleEsc = (e) => {
+      if (e.key === "Escape") closeModal();
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [showModal]);
+
   const fetchUsers = () => {
     api
       .get("/admin/users")
@@ -277,6 +286,13 @@ export default function Admin() {
       {showModal && (
         <div style={modalStyles.overlay}>
           <div style={modalStyles.boxSmall}>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!saving) handleSave();
+              }}
+              style={{ display: "block" }}
+            >
             <h3 style={{ color: "#111827", margin: "0 0 1.5rem 0" }}>
               {editingUser ? "Edit User" : "Create New User"}
             </h3>
@@ -339,12 +355,12 @@ export default function Admin() {
             </div>
 
             <div style={modalStyles.buttons}>
-              <button style={buttons.cancelOutline} onClick={closeModal}>
+              <button type="button" style={buttons.cancelOutline} onClick={closeModal}>
                 Cancel
               </button>
               <button
+                type="submit"
                 style={buttons.primary}
-                onClick={handleSave}
                 disabled={saving}
               >
                 {saving
@@ -354,6 +370,7 @@ export default function Admin() {
                     : "Create User"}
               </button>
             </div>
+            </form>
           </div>
         </div>
       )}
