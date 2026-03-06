@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('tasks:due-soon')->dailyAt('08:00');
+Schedule::command('tasks:delete-closed')->daily();

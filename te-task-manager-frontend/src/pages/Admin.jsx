@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
 import theme from "../theme";
+import { toast } from "react-toastify";
 import {
   layout,
   feedback,
@@ -107,8 +108,10 @@ export default function Admin() {
     try {
       if (editingUser) {
         await api.put(`/admin/users/${editingUser.id}`, userForm);
+        toast.success("User updated successfully!");
       } else {
         await api.post("/admin/users", userForm);
+        toast.success("User created successfully!");
       }
       closeModal();
       fetchUsers();
@@ -118,6 +121,7 @@ export default function Admin() {
         setFormError(Object.values(errors)[0][0]);
       } else {
         setFormError("Failed to save user.");
+        toast.error("Failed to save user.");
       }
     } finally {
       setSaving(false);
@@ -125,13 +129,55 @@ export default function Admin() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this user?")) return;
-    try {
-      await api.delete(`/admin/users/${id}`);
-      setUsers(users.filter((u) => u.id !== id));
-    } catch (err) {
-      alert(err.response?.data?.message || "Failed to delete user.");
-    }
+    toast.info(
+      <div>
+        <p style={{ margin: "0 0 0.5rem" }}>
+          Are you sure you want to delete this user?
+        </p>
+        <div
+          style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}
+        >
+          <button
+            onClick={async () => {
+              toast.dismiss("confirm-delete-user");
+              try {
+                await api.delete(`/admin/users/${id}`);
+                setUsers((prev) => prev.filter((u) => u.id !== id));
+                toast.success("User deleted successfully!");
+              } catch (err) {
+                toast.error(
+                  err.response?.data?.message || "Failed to delete user.",
+                );
+              }
+            }}
+            style={{
+              backgroundColor: "#ef4444",
+              color: "#fff",
+              border: "none",
+              borderRadius: "4px",
+              padding: "0.3rem 0.75rem",
+              cursor: "pointer",
+            }}
+          >
+            Delete
+          </button>
+          <button
+            onClick={() => toast.dismiss("confirm-delete-user")}
+            style={{
+              backgroundColor: "#e5e7eb",
+              color: "#374151",
+              border: "none",
+              borderRadius: "4px",
+              padding: "0.3rem 0.75rem",
+              cursor: "pointer",
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>,
+      { toastId: "confirm-delete-user", autoClose: false, closeOnClick: false },
+    );
   };
 
   return (
@@ -293,83 +339,83 @@ export default function Admin() {
               }}
               style={{ display: "block" }}
             >
-            <h3 style={{ color: "#111827", margin: "0 0 1.5rem 0" }}>
-              {editingUser ? "Edit User" : "Create New User"}
-            </h3>
+              <h3 style={{ color: "#111827", margin: "0 0 1.5rem 0" }}>
+                {editingUser ? "Edit User" : "Create New User"}
+              </h3>
 
-            {formError && <p style={form.formError}>{formError}</p>}
+              {formError && <p style={form.formError}>{formError}</p>}
 
-            <div style={form.field}>
-              <label style={form.label}>Name *</label>
-              <input
-                type="text"
-                value={userForm.name}
-                onChange={(e) =>
-                  setUserForm({ ...userForm, name: e.target.value })
-                }
-                style={form.input}
-                placeholder="Full name"
-              />
-            </div>
+              <div style={form.field}>
+                <label style={form.label}>Name *</label>
+                <input
+                  type="text"
+                  value={userForm.name}
+                  onChange={(e) =>
+                    setUserForm({ ...userForm, name: e.target.value })
+                  }
+                  style={form.input}
+                  placeholder="Full name"
+                />
+              </div>
 
-            <div style={form.field}>
-              <label style={form.label}>Email *</label>
-              <input
-                type="email"
-                value={userForm.email}
-                onChange={(e) =>
-                  setUserForm({ ...userForm, email: e.target.value })
-                }
-                style={form.input}
-                placeholder="Email address"
-              />
-            </div>
+              <div style={form.field}>
+                <label style={form.label}>Email *</label>
+                <input
+                  type="email"
+                  value={userForm.email}
+                  onChange={(e) =>
+                    setUserForm({ ...userForm, email: e.target.value })
+                  }
+                  style={form.input}
+                  placeholder="Email address"
+                />
+              </div>
 
-            <div style={form.field}>
-              <label style={form.label}>
-                Password {editingUser ? "(leave blank to keep current)" : "*"}
-              </label>
-              <input
-                type="password"
-                value={userForm.password}
-                onChange={(e) =>
-                  setUserForm({ ...userForm, password: e.target.value })
-                }
-                style={form.input}
-                placeholder="Password"
-              />
-            </div>
+              <div style={form.field}>
+                <label style={form.label}>
+                  Password {editingUser ? "(leave blank to keep current)" : "*"}
+                </label>
+                <input
+                  type="password"
+                  value={userForm.password}
+                  onChange={(e) =>
+                    setUserForm({ ...userForm, password: e.target.value })
+                  }
+                  style={form.input}
+                  placeholder="Password"
+                />
+              </div>
 
-            <div style={form.field}>
-              <label style={form.label}>Role *</label>
-              <select
-                value={userForm.role}
-                onChange={(e) =>
-                  setUserForm({ ...userForm, role: e.target.value })
-                }
-                style={form.input}
-              >
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
-              </select>
-            </div>
+              <div style={form.field}>
+                <label style={form.label}>Role *</label>
+                <select
+                  value={userForm.role}
+                  onChange={(e) =>
+                    setUserForm({ ...userForm, role: e.target.value })
+                  }
+                  style={form.input}
+                >
+                  <option value="user">User</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
 
-            <div style={modalStyles.buttons}>
-              <button type="button" style={buttons.cancelOutline} onClick={closeModal}>
-                Cancel
-              </button>
-              <button
-                type="submit"
-                style={buttons.primary}
-                disabled={saving}
-              >
-                {saving
-                  ? "Saving..."
-                  : editingUser
-                    ? "Save Changes"
-                    : "Create User"}
-              </button>
-            </div>
+              <div style={modalStyles.buttons}>
+                <button
+                  type="button"
+                  style={buttons.cancelOutline}
+                  onClick={closeModal}
+                >
+                  Cancel
+                </button>
+                <button type="submit" style={buttons.primary} disabled={saving}>
+                  {saving
+                    ? "Saving..."
+                    : editingUser
+                      ? "Save Changes"
+                      : "Create User"}
+                </button>
+              </div>
             </form>
           </div>
         </div>

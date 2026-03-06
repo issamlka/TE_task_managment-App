@@ -504,7 +504,7 @@ export default function TaskList() {
                             : task.status === "on hold"
                               ? "#e8f5ff"
                               : task.status === "ongoing"
-                                ? "#fef9c3"
+                                ? "#faf6d0"
                                 : "#ffffff",
                       }}
                     >
@@ -551,16 +551,16 @@ export default function TaskList() {
                         {renderCell(task, "shift", task.shift)}
                       </td>
                       <td style={tableStyles.tdCenter}>
-                        {renderCell(task, "priority", task.priority)}
-                      </td>
-                      <td style={tableStyles.tdCenter}>
                         {renderCell(
                           task,
-                          "status",
-                          <span style={statusBadge(task.status)}>
-                            {task.status}
+                          "priority",
+                          <span style={statusBadge(task.priority)}>
+                            {task.priority}
                           </span>,
                         )}
+                      </td>
+                      <td style={tableStyles.tdCenter}>
+                        {renderCell(task, "status", task.status)}
                       </td>
                       <td
                         style={{
