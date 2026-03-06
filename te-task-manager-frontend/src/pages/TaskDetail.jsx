@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
 import theme from "../theme";
+import { toast } from "react-toastify";
 import {
   layout,
   feedback,
@@ -83,12 +84,14 @@ export default function TaskDetail() {
       const refreshed = await api.get(`/tasks/${id}`);
       setTask(refreshed.data);
       setShowEditModal(false);
+      toast.success("Task updated successfully!");
     } catch (err) {
       const errors = err.response?.data?.errors;
       if (errors) {
         setEditError(Object.values(errors)[0][0]);
       } else {
         setEditError("Failed to save changes.");
+        toast.error("Failed to save changes.");
       }
     } finally {
       setSaving(false);
@@ -109,7 +112,7 @@ export default function TaskDetail() {
       a.remove();
       window.URL.revokeObjectURL(url);
     } catch {
-      alert("Failed to download file.");
+      toast.error("Failed to download file.");
     }
   };
 
@@ -121,13 +124,53 @@ export default function TaskDetail() {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm("Are you sure you want to delete this task?")) return;
-    try {
-      await api.delete(`/tasks/${id}`);
-      navigate("/tasks");
-    } catch {
-      alert("Failed to delete task.");
-    }
+    toast.info(
+      <div>
+        <p style={{ margin: "0 0 0.5rem" }}>
+          Are you sure you want to delete this task?
+        </p>
+        <div
+          style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}
+        >
+          <button
+            onClick={async () => {
+              toast.dismiss("confirm-delete");
+              try {
+                await api.delete(`/tasks/${id}`);
+                toast.success("Task deleted successfully!");
+                navigate("/tasks");
+              } catch {
+                toast.error("Failed to delete task.");
+              }
+            }}
+            style={{
+              backgroundColor: "#ef4444",
+              color: "#fff",
+              border: "none",
+              borderRadius: "4px",
+              padding: "0.3rem 0.75rem",
+              cursor: "pointer",
+            }}
+          >
+            Delete
+          </button>
+          <button
+            onClick={() => toast.dismiss("confirm-delete")}
+            style={{
+              backgroundColor: "#e5e7eb",
+              color: "#374151",
+              border: "none",
+              borderRadius: "4px",
+              padding: "0.3rem 0.75rem",
+              cursor: "pointer",
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>,
+      { toastId: "confirm-delete", autoClose: false, closeOnClick: false },
+    );
   };
 
   const handleUpload = async (e) => {
@@ -141,8 +184,9 @@ export default function TaskDetail() {
         headers: { "Content-Type": "multipart/form-data" },
       });
       setAttachments([...attachments, response.data]);
+      toast.success("File uploaded successfully!");
     } catch {
-      alert("Failed to upload file.");
+      toast.error("Failed to upload file.");
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -150,14 +194,57 @@ export default function TaskDetail() {
   };
 
   const handleDeleteAttachment = async (attachmentId) => {
-    if (!window.confirm("Are you sure you want to delete this attachment?"))
-      return;
-    try {
-      await api.delete(`/attachments/${attachmentId}`);
-      setAttachments(attachments.filter((a) => a.id !== attachmentId));
-    } catch {
-      alert("Failed to delete attachment.");
-    }
+    toast.info(
+      <div>
+        <p style={{ margin: "0 0 0.5rem" }}>Delete this attachment?</p>
+        <div
+          style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}
+        >
+          <button
+            onClick={async () => {
+              toast.dismiss("confirm-delete-attachment");
+              try {
+                await api.delete(`/attachments/${attachmentId}`);
+                setAttachments(
+                  attachments.filter((a) => a.id !== attachmentId),
+                );
+                toast.success("Attachment deleted.");
+              } catch {
+                toast.error("Failed to delete attachment.");
+              }
+            }}
+            style={{
+              backgroundColor: "#ef4444",
+              color: "#fff",
+              border: "none",
+              borderRadius: "4px",
+              padding: "0.3rem 0.75rem",
+              cursor: "pointer",
+            }}
+          >
+            Delete
+          </button>
+          <button
+            onClick={() => toast.dismiss("confirm-delete-attachment")}
+            style={{
+              backgroundColor: "#e5e7eb",
+              color: "#374151",
+              border: "none",
+              borderRadius: "4px",
+              padding: "0.3rem 0.75rem",
+              cursor: "pointer",
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>,
+      {
+        toastId: "confirm-delete-attachment",
+        autoClose: false,
+        closeOnClick: false,
+      },
+    );
   };
 
   const priorityBadge = (priority) => badges[priority] || badges.low;
@@ -241,6 +328,14 @@ export default function TaskDetail() {
                   <h4 style={styles.cardLabel}>Closed Date</h4>
                   <p style={styles.cardValue}>
                     {new Date(task.closed_at).toLocaleDateString()}
+                  </p>
+                  <p
+                    style={{ margin: 0, fontSize: "0.78rem", color: "#6b7280" }}
+                  >
+                    {new Date(task.closed_at).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
                   </p>
                 </div>
               )}
@@ -385,7 +480,6 @@ export default function TaskDetail() {
               {editError && <p style={form.formError}>{editError}</p>}
 
               {isFullEditor ? (
-                /* Full form for admin / creator */
                 <>
                   <div style={form.field}>
                     <label style={form.label}>Title *</label>
@@ -428,10 +522,10 @@ export default function TaskDetail() {
                   </div>
 
                   <div style={form.field}>
-                    <label style={form.label}>Ticket ID *</label>
+                    <label style={form.label}>Ticket ID</label>
                     <input
                       type="text"
-                      value={editForm.ticket_id}
+                      value={editForm.ticket_id || ""}
                       onChange={(e) =>
                         setEditForm({ ...editForm, ticket_id: e.target.value })
                       }
@@ -569,7 +663,7 @@ export default function TaskDetail() {
                     />
                   </div>
 
-                  {/* Attachments - admin only */}
+                  {/* Attachments */}
                   <div style={form.field}>
                     <label style={form.label}>Attachments</label>
                     {attachments.length > 0 && (
@@ -657,7 +751,6 @@ export default function TaskDetail() {
                   </div>
                 </>
               ) : (
-                /* Assignee-only: status, resolution, comment */
                 <>
                   <div style={form.field}>
                     <label style={form.label}>Status *</label>
@@ -673,7 +766,6 @@ export default function TaskDetail() {
                       <option value="on hold">On Hold</option>
                     </select>
                   </div>
-
                   <div style={form.field}>
                     <label style={form.label}>Resolution</label>
                     <textarea
@@ -685,7 +777,6 @@ export default function TaskDetail() {
                       rows={3}
                     />
                   </div>
-
                   <div style={form.field}>
                     <label style={form.label}>Comment</label>
                     <textarea

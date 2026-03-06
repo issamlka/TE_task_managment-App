@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
 import theme from "../theme";
+import { toast } from "react-toastify";
 import {
   layout,
   feedback,
@@ -43,7 +44,7 @@ export default function TaskList() {
     debut_date: "",
     end_date: "",
     due_date: "",
-    priority: "",
+    priority: "medium",
     status: "ongoing",
     resolution: "",
     comment: "",
@@ -172,12 +173,14 @@ export default function TaskList() {
       setTasks(sorted);
       setShowModal(false);
       setPendingFiles([]);
+      toast.success("Task created successfully!");
     } catch (err) {
       const errors = err.response?.data?.errors;
       if (errors) {
         setFormError(Object.values(errors)[0][0]);
       } else {
         setFormError("Failed to create task.");
+        toast.error("Failed to create task.");
       }
     } finally {
       setSaving(false);
@@ -207,7 +210,7 @@ export default function TaskList() {
 
   const getEditTitle = (task, field) => {
     if (canEditField(task, field)) return "Double-click to edit";
-    if (canEdit(task)) return ""; // can edit task but not this field
+    if (canEdit(task)) return "";
     return "";
   };
 
@@ -253,8 +256,9 @@ export default function TaskList() {
         (a, b) => new Date(b.created_at) - new Date(a.created_at),
       );
       setTasks(sorted);
+      toast.success("Task updated successfully!");
     } catch {
-      alert("Failed to save changes.");
+      toast.error("Failed to save changes.");
     }
     setEditingCell(null);
     setEditingValue("");
@@ -859,11 +863,9 @@ export default function TaskList() {
                 />
               </div>
 
-              {/* Attachments - admin only */}
               {user?.role === "admin" && (
                 <div style={form.field}>
                   <label style={form.label}>Attachments</label>
-
                   {pendingFiles.length > 0 && (
                     <div
                       style={{
@@ -919,7 +921,6 @@ export default function TaskList() {
                       ))}
                     </div>
                   )}
-
                   <label
                     style={{
                       display: "inline-block",
