@@ -368,7 +368,6 @@ export default function TaskList() {
     return displayValue;
   };
 
-  const priorityBadge = (priority) => badges[priority] || badges.low;
   const statusBadge = (status) => {
     if (status === "on hold") return badges.onHold;
     return badges[status] || badges.ongoing;
@@ -548,13 +547,7 @@ export default function TaskList() {
                         {renderCell(task, "shift", task.shift)}
                       </td>
                       <td style={tableStyles.tdCenter}>
-                        {renderCell(
-                          task,
-                          "priority",
-                          <span style={priorityBadge(task.priority)}>
-                            {task.priority}
-                          </span>,
-                        )}
+                        {renderCell(task, "priority", task.priority)}
                       </td>
                       <td style={tableStyles.tdCenter}>
                         {renderCell(

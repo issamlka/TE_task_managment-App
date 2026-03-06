@@ -189,7 +189,7 @@ export default function TaskDetail() {
             <div style={styles.header}>
               <div>
                 <h2 style={styles.title}>{task.title}</h2>
-                <p style={styles.ticketId}>Ticket: {task.ticket_id}</p>
+                <p style={styles.ticketId}>Ticket : {task.ticket_id}</p>
               </div>
               <div style={styles.headerActions}>
                 {(isFullEditor || isAssignee) && (
@@ -209,7 +209,17 @@ export default function TaskDetail() {
             <div style={styles.badges}>
               <span style={priorityBadge(task.priority)}>{task.priority}</span>
               <span style={statusBadge(task.status)}>{task.status}</span>
-              <span style={badges.shift}>{task.shift}</span>
+              <span
+                style={
+                  task.shift === "morning"
+                    ? badges.shiftMorning
+                    : task.shift === "afternoon"
+                      ? badges.shiftAfternoon
+                      : badges.shiftNight
+                }
+              >
+                {task.shift}
+              </span>
             </div>
 
             {/* Details Grid */}
@@ -370,92 +380,285 @@ export default function TaskDetail() {
               }}
               style={{ display: "block" }}
             >
-            <h3 style={modalStyles.title}>Edit Task</h3>
+              <h3 style={modalStyles.title}>Edit Task</h3>
 
-            {editError && <p style={form.formError}>{editError}</p>}
+              {editError && <p style={form.formError}>{editError}</p>}
 
-            {isFullEditor ? (
-              /* Full form for admin / creator */
-              <>
-                <div style={form.field}>
-                  <label style={form.label}>Title *</label>
-                  <input
-                    type="text"
-                    value={editForm.title}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, title: e.target.value })
-                    }
-                    style={form.input}
-                  />
-                </div>
-
-                <div style={form.row}>
+              {isFullEditor ? (
+                /* Full form for admin / creator */
+                <>
                   <div style={form.field}>
-                    <label style={form.label}>Debut Date *</label>
+                    <label style={form.label}>Title *</label>
                     <input
-                      type="date"
-                      value={editForm.debut_date}
+                      type="text"
+                      value={editForm.title}
                       onChange={(e) =>
-                        setEditForm({ ...editForm, debut_date: e.target.value })
+                        setEditForm({ ...editForm, title: e.target.value })
                       }
                       style={form.input}
                     />
                   </div>
+
+                  <div style={form.row}>
+                    <div style={form.field}>
+                      <label style={form.label}>Debut Date *</label>
+                      <input
+                        type="date"
+                        value={editForm.debut_date}
+                        onChange={(e) =>
+                          setEditForm({
+                            ...editForm,
+                            debut_date: e.target.value,
+                          })
+                        }
+                        style={form.input}
+                      />
+                    </div>
+                    <div style={form.field}>
+                      <label style={form.label}>End Date</label>
+                      <input
+                        type="date"
+                        value={editForm.end_date}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, end_date: e.target.value })
+                        }
+                        style={form.input}
+                      />
+                    </div>
+                  </div>
+
                   <div style={form.field}>
-                    <label style={form.label}>End Date</label>
+                    <label style={form.label}>Ticket ID *</label>
                     <input
-                      type="date"
-                      value={editForm.end_date}
+                      type="text"
+                      value={editForm.ticket_id}
                       onChange={(e) =>
-                        setEditForm({ ...editForm, end_date: e.target.value })
+                        setEditForm({ ...editForm, ticket_id: e.target.value })
                       }
                       style={form.input}
                     />
                   </div>
-                </div>
 
-                <div style={form.field}>
-                  <label style={form.label}>Ticket ID *</label>
-                  <input
-                    type="text"
-                    value={editForm.ticket_id}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, ticket_id: e.target.value })
-                    }
-                    style={form.input}
-                  />
-                </div>
-
-                <div style={form.field}>
-                  <label style={form.label}>Shift *</label>
-                  <select
-                    value={editForm.shift}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, shift: e.target.value })
-                    }
-                    style={form.input}
-                  >
-                    <option value="morning">Morning</option>
-                    <option value="afternoon">Afternoon</option>
-                    <option value="night">Night</option>
-                  </select>
-                </div>
-
-                <div style={form.row}>
                   <div style={form.field}>
-                    <label style={form.label}>Priority *</label>
+                    <label style={form.label}>Shift *</label>
                     <select
-                      value={editForm.priority}
+                      value={editForm.shift}
                       onChange={(e) =>
-                        setEditForm({ ...editForm, priority: e.target.value })
+                        setEditForm({ ...editForm, shift: e.target.value })
                       }
                       style={form.input}
                     >
-                      <option value="high">High</option>
-                      <option value="medium">Medium</option>
-                      <option value="low">Low</option>
+                      <option value="morning">Morning</option>
+                      <option value="afternoon">Afternoon</option>
+                      <option value="night">Night</option>
                     </select>
                   </div>
+
+                  <div style={form.row}>
+                    <div style={form.field}>
+                      <label style={form.label}>Priority *</label>
+                      <select
+                        value={editForm.priority}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, priority: e.target.value })
+                        }
+                        style={form.input}
+                      >
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                      </select>
+                    </div>
+                    <div style={form.field}>
+                      <label style={form.label}>Status *</label>
+                      <select
+                        value={editForm.status}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, status: e.target.value })
+                        }
+                        style={form.input}
+                      >
+                        <option value="ongoing">Ongoing</option>
+                        <option value="closed">Closed</option>
+                        <option value="on hold">On Hold</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {isAdmin ? (
+                    <div style={form.field}>
+                      <label style={form.label}>
+                        Assignees * (hold Ctrl for multiple)
+                      </label>
+                      <select
+                        multiple
+                        value={editForm.assignees}
+                        onChange={(e) => handleMultiSelect(e, "assignees")}
+                        style={form.multiSelect}
+                      >
+                        {allUsers.map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {u.name} ({u.role})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <div style={form.field}>
+                      <label style={form.label}>Assigned To</label>
+                      <input
+                        type="text"
+                        value={user?.name}
+                        style={{ ...form.input, backgroundColor: "#f3f4f6" }}
+                        disabled
+                      />
+                    </div>
+                  )}
+
+                  <div style={form.field}>
+                    <label style={form.label}>
+                      Supporters (hold Ctrl for multiple)
+                    </label>
+                    <select
+                      multiple
+                      value={editForm.supporters}
+                      onChange={(e) => handleMultiSelect(e, "supporters")}
+                      style={form.multiSelect}
+                    >
+                      {allUsers.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.name} ({u.role})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div style={form.field}>
+                    <label style={form.label}>Due Date *</label>
+                    <input
+                      type="date"
+                      value={editForm.due_date}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, due_date: e.target.value })
+                      }
+                      style={form.input}
+                    />
+                  </div>
+
+                  <div style={form.field}>
+                    <label style={form.label}>Resolution</label>
+                    <textarea
+                      value={editForm.resolution}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, resolution: e.target.value })
+                      }
+                      style={form.textarea}
+                      rows={2}
+                    />
+                  </div>
+
+                  <div style={form.field}>
+                    <label style={form.label}>Comment</label>
+                    <textarea
+                      value={editForm.comment}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, comment: e.target.value })
+                      }
+                      style={form.textarea}
+                      rows={2}
+                    />
+                  </div>
+
+                  {/* Attachments - admin only */}
+                  <div style={form.field}>
+                    <label style={form.label}>Attachments</label>
+                    {attachments.length > 0 && (
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "0.4rem",
+                          marginBottom: "0.75rem",
+                        }}
+                      >
+                        {attachments.map((a) => (
+                          <div
+                            key={a.id}
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              backgroundColor: "#f9fafb",
+                              padding: "0.5rem 0.75rem",
+                              borderRadius: "4px",
+                              border: "1px solid #e5e7eb",
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "0.5rem",
+                              }}
+                            >
+                              <span>📎</span>
+                              <span
+                                style={{
+                                  fontSize: "0.85rem",
+                                  color: "#374151",
+                                }}
+                              >
+                                {a.file_name}
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: "0.75rem",
+                                  color: "#6b7280",
+                                }}
+                              >
+                                · {formatFileSize(a.file_size)}
+                              </span>
+                            </div>
+                            <button
+                              onClick={() => handleDeleteAttachment(a.id)}
+                              style={{
+                                ...buttons.delete,
+                                padding: "0.2rem 0.5rem",
+                                fontSize: "0.75rem",
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <label
+                      style={{
+                        display: "inline-block",
+                        backgroundColor: "#f3f4f6",
+                        color: "#374151",
+                        border: "1px solid #d1d5db",
+                        padding: "0.4rem 1rem",
+                        borderRadius: "4px",
+                        cursor: uploading ? "not-allowed" : "pointer",
+                        fontSize: "0.85rem",
+                        opacity: uploading ? 0.7 : 1,
+                      }}
+                    >
+                      {uploading ? "Uploading..." : "+ Add File"}
+                      <input
+                        type="file"
+                        onChange={handleUpload}
+                        style={{ display: "none" }}
+                        disabled={uploading}
+                      />
+                    </label>
+                  </div>
+                </>
+              ) : (
+                /* Assignee-only: status, resolution, comment */
+                <>
                   <div style={form.field}>
                     <label style={form.label}>Status *</label>
                     <select
@@ -470,234 +673,46 @@ export default function TaskDetail() {
                       <option value="on hold">On Hold</option>
                     </select>
                   </div>
-                </div>
 
-                {isAdmin ? (
                   <div style={form.field}>
-                    <label style={form.label}>
-                      Assignees * (hold Ctrl for multiple)
-                    </label>
-                    <select
-                      multiple
-                      value={editForm.assignees}
-                      onChange={(e) => handleMultiSelect(e, "assignees")}
-                      style={form.multiSelect}
-                    >
-                      {allUsers.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name} ({u.role})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ) : (
-                  <div style={form.field}>
-                    <label style={form.label}>Assigned To</label>
-                    <input
-                      type="text"
-                      value={user?.name}
-                      style={{ ...form.input, backgroundColor: "#f3f4f6" }}
-                      disabled
+                    <label style={form.label}>Resolution</label>
+                    <textarea
+                      value={editForm.resolution}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, resolution: e.target.value })
+                      }
+                      style={form.textarea}
+                      rows={3}
                     />
                   </div>
-                )}
 
-                <div style={form.field}>
-                  <label style={form.label}>
-                    Supporters (hold Ctrl for multiple)
-                  </label>
-                  <select
-                    multiple
-                    value={editForm.supporters}
-                    onChange={(e) => handleMultiSelect(e, "supporters")}
-                    style={form.multiSelect}
-                  >
-                    {allUsers.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name} ({u.role})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div style={form.field}>
-                  <label style={form.label}>Due Date *</label>
-                  <input
-                    type="date"
-                    value={editForm.due_date}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, due_date: e.target.value })
-                    }
-                    style={form.input}
-                  />
-                </div>
-
-                <div style={form.field}>
-                  <label style={form.label}>Resolution</label>
-                  <textarea
-                    value={editForm.resolution}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, resolution: e.target.value })
-                    }
-                    style={form.textarea}
-                    rows={2}
-                  />
-                </div>
-
-                <div style={form.field}>
-                  <label style={form.label}>Comment</label>
-                  <textarea
-                    value={editForm.comment}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, comment: e.target.value })
-                    }
-                    style={form.textarea}
-                    rows={2}
-                  />
-                </div>
-
-                {/* Attachments - admin only */}
-                <div style={form.field}>
-                  <label style={form.label}>Attachments</label>
-                  {attachments.length > 0 && (
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "0.4rem",
-                        marginBottom: "0.75rem",
-                      }}
-                    >
-                      {attachments.map((a) => (
-                        <div
-                          key={a.id}
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            backgroundColor: "#f9fafb",
-                            padding: "0.5rem 0.75rem",
-                            borderRadius: "4px",
-                            border: "1px solid #e5e7eb",
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "0.5rem",
-                            }}
-                          >
-                            <span>📎</span>
-                            <span
-                              style={{ fontSize: "0.85rem", color: "#374151" }}
-                            >
-                              {a.file_name}
-                            </span>
-                            <span
-                              style={{ fontSize: "0.75rem", color: "#6b7280" }}
-                            >
-                              · {formatFileSize(a.file_size)}
-                            </span>
-                          </div>
-                          <button
-                            onClick={() => handleDeleteAttachment(a.id)}
-                            style={{
-                              ...buttons.delete,
-                              padding: "0.2rem 0.5rem",
-                              fontSize: "0.75rem",
-                            }}
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <label
-                    style={{
-                      display: "inline-block",
-                      backgroundColor: "#f3f4f6",
-                      color: "#374151",
-                      border: "1px solid #d1d5db",
-                      padding: "0.4rem 1rem",
-                      borderRadius: "4px",
-                      cursor: uploading ? "not-allowed" : "pointer",
-                      fontSize: "0.85rem",
-                      opacity: uploading ? 0.7 : 1,
-                    }}
-                  >
-                    {uploading ? "Uploading..." : "+ Add File"}
-                    <input
-                      type="file"
-                      onChange={handleUpload}
-                      style={{ display: "none" }}
-                      disabled={uploading}
+                  <div style={form.field}>
+                    <label style={form.label}>Comment</label>
+                    <textarea
+                      value={editForm.comment}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, comment: e.target.value })
+                      }
+                      style={form.textarea}
+                      rows={3}
                     />
-                  </label>
-                </div>
-              </>
-            ) : (
-              /* Assignee-only: status, resolution, comment */
-              <>
-                <div style={form.field}>
-                  <label style={form.label}>Status *</label>
-                  <select
-                    value={editForm.status}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, status: e.target.value })
-                    }
-                    style={form.input}
-                  >
-                    <option value="ongoing">Ongoing</option>
-                    <option value="closed">Closed</option>
-                    <option value="on hold">On Hold</option>
-                  </select>
-                </div>
+                  </div>
+                </>
+              )}
 
-                <div style={form.field}>
-                  <label style={form.label}>Resolution</label>
-                  <textarea
-                    value={editForm.resolution}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, resolution: e.target.value })
-                    }
-                    style={form.textarea}
-                    rows={3}
-                  />
-                </div>
-
-                <div style={form.field}>
-                  <label style={form.label}>Comment</label>
-                  <textarea
-                    value={editForm.comment}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, comment: e.target.value })
-                    }
-                    style={form.textarea}
-                    rows={3}
-                  />
-                </div>
-              </>
-            )}
-
-            <div style={modalStyles.buttons}>
-              <button
-                type="button"
-                style={buttons.cancel}
-                onClick={() => setShowEditModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                style={buttons.primary}
-                disabled={saving}
-              >
-                {saving ? "Saving..." : "Save Changes"}
-              </button>
-            </div>
-          </form>
+              <div style={modalStyles.buttons}>
+                <button
+                  type="button"
+                  style={buttons.cancel}
+                  onClick={() => setShowEditModal(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" style={buttons.primary} disabled={saving}>
+                  {saving ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

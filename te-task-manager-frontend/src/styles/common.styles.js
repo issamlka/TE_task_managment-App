@@ -160,15 +160,21 @@ const badgeBase = {
 };
 
 export const badges = {
-  high: { ...badgeBase, backgroundColor: "#fee2e2", color: "#dc2626" },
-  medium: { ...badgeBase, backgroundColor: "#fef3c7", color: "#d97706" },
-  low: { ...badgeBase, backgroundColor: "#dcfce7", color: "#16a34a" },
-  ongoing: { ...badgeBase, backgroundColor: "#dbeafe", color: "#2563eb" },
-  closed: { ...badgeBase, backgroundColor: "#00eb95", color: "#16a34a" },
-  onHold: { ...badgeBase, backgroundColor: "#f3f4f6", color: "#6b7280" },
+  high: { ...badgeBase, backgroundColor: "#ea6565", color: "#ffffff" },
+  ongoing: { ...badgeBase, backgroundColor: "#eb9e47", color: "#ffffff" },
+  medium: { ...badgeBase, backgroundColor: "#62bcb4", color: "#ffffff" },
+  low: { ...badgeBase, backgroundColor: "#a4a4a4", color: "#ffffff" },
+  closed: { ...badgeBase, backgroundColor: "#16a34a", color: "#ffffff" },
+  onHold: { ...badgeBase, backgroundColor: "#58a1e9", color: "#f3f4f6 " },
   admin: { ...badgeBase, backgroundColor: "#fef3c7", color: "#d97706" },
   user: { ...badgeBase, backgroundColor: "#dbeafe", color: "#2563eb" },
-  shift: { ...badgeBase, backgroundColor: "#f3e8ff", color: "#7c3aed" },
+  shiftMorning: { ...badgeBase, backgroundColor: "#87e6f9", color: "#0e7490" },
+  shiftAfternoon: {
+    ...badgeBase,
+    backgroundColor: "#374ced",
+    color: "#ffffff",
+  },
+  shiftNight: { ...badgeBase, backgroundColor: "#9b02d2", color: "#ffffff" },
   person: {
     ...badgeBase,
     backgroundColor: "#dbeafe",
