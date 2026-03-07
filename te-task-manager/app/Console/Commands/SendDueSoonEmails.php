@@ -15,19 +15,18 @@ class SendDueSoonEmails extends Command
 
     public function handle()
     {
-        $targetDate = Carbon::today()->addDays(2)->toDateString();
-
         $tasks = Task::with(['assignees', 'supporters'])
-            ->whereDate('due_date', $targetDate)
+            ->whereBetween('due_date', [
+                Carbon::today()->toDateString(),
+                Carbon::today()->addDays(2)->toDateString(),
+            ])
             ->where('status', '!=', 'closed')
             ->get();
 
         foreach ($tasks as $task) {
-            // notify assignees
             foreach ($task->assignees as $user) {
                 Mail::to($user->email)->send(new TaskDueSoon($task, $user));
             }
-            // notify supporters
             foreach ($task->supporters as $user) {
                 Mail::to($user->email)->send(new TaskDueSoon($task, $user));
             }

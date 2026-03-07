@@ -504,7 +504,7 @@ export default function TaskList() {
                             : task.status === "on hold"
                               ? "#e8f5ff"
                               : task.status === "ongoing"
-                                ? "#faf6d0"
+                                ? "#fff8b8"
                                 : "#ffffff",
                       }}
                     >
