@@ -24,12 +24,66 @@ const STATUS_COLORS = {
   closed: "#22c55e",
   "on hold": "#60a5fa",
 };
+const PRIORITY_COLORS = { high: "#ef4444", medium: "#f97316", low: "#22c55e" };
 
-const PRIORITY_COLORS = {
-  high: "#ef4444",
-  medium: "#f97316",
-  low: "#22c55e",
-};
+// ─── Declared OUTSIDE Dashboard to avoid "created during render" error ────────
+function ChartCard({ title, children, wide }) {
+  return (
+    <div
+      style={{
+        flex: wide ? "1 1 100%" : "1 1 280px",
+        minWidth: wide ? "100%" : "260px",
+        backgroundColor: "#ffffff",
+        borderRadius: "12px",
+        border: "1px solid #e5e7eb",
+        padding: "1.25rem",
+      }}
+    >
+      <h3
+        style={{
+          margin: "0 0 1rem",
+          fontSize: "0.95rem",
+          fontWeight: "600",
+          color: "#111827",
+        }}
+      >
+        {title}
+      </h3>
+      {children}
+    </div>
+  );
+}
+
+// ─── Also declared outside ────────────────────────────────────────────────────
+function CustomDonutLabel({
+  cx,
+  cy,
+  midAngle,
+  innerRadius,
+  outerRadius,
+  percent,
+}) {
+  if (percent < 0.05) return null;
+  const R = Math.PI / 180;
+  const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+  const x = cx + radius * Math.cos(-midAngle * R);
+  const y = cy + radius * Math.sin(-midAngle * R);
+  return (
+    <text
+      x={x}
+      y={y}
+      fill="white"
+      textAnchor="middle"
+      dominantBaseline="central"
+      fontSize={12}
+      fontWeight="600"
+    >
+      {`${(percent * 100).toFixed(0)}%`}
+    </text>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -49,15 +103,12 @@ export default function Dashboard() {
   useEffect(() => {
     api.get("/tasks").then((response) => {
       const tasks = response.data;
-
       setStats({
         total: tasks.length,
         ongoing: tasks.filter((t) => t.status === "ongoing").length,
         closed: tasks.filter((t) => t.status === "closed").length,
         onHold: tasks.filter((t) => t.status === "on hold").length,
       });
-
-      // status donut data
       setStatusData([
         {
           name: "Ongoing",
@@ -75,8 +126,6 @@ export default function Dashboard() {
           color: STATUS_COLORS["on hold"],
         },
       ]);
-
-      // priority bar data
       setPriorityData([
         {
           name: "High",
@@ -94,8 +143,6 @@ export default function Dashboard() {
           color: PRIORITY_COLORS.low,
         },
       ]);
-
-      // assignee workload data (admin only)
       if (user?.role === "admin") {
         const assigneeMap = {};
         tasks.forEach((task) => {
@@ -108,183 +155,105 @@ export default function Dashboard() {
             .map(([name, value]) => ({ name, value }))
             .sort((a, b) => b.value - a.value),
         );
-      }
-
-      if (user?.role === "admin") {
         setShiftData([
-          { name: "Morning", value: tasks.filter((t) => t.shift === "morning").length },
-          { name: "Afternoon", value: tasks.filter((t) => t.shift === "afternoon").length },
-          { name: "Night", value: tasks.filter((t) => t.shift === "night").length },
+          {
+            name: "Morning",
+            value: tasks.filter((t) => t.shift === "morning").length,
+          },
+          {
+            name: "Afternoon",
+            value: tasks.filter((t) => t.shift === "afternoon").length,
+          },
+          {
+            name: "Night",
+            value: tasks.filter((t) => t.shift === "night").length,
+          },
         ]);
       }
-
-      // my latest tasks (user only)
       if (user?.role !== "admin") {
-        const assigned = tasks
-          .filter((t) => t.assignees?.some((a) => a.id === user?.id))
-          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-          .slice(0, 5);
-        setMyTasks(assigned);
+        setMyTasks(
+          tasks
+            .filter((t) => t.assignees?.some((a) => a.id === user?.id))
+            .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+            .slice(0, 5),
+        );
       }
     });
   }, [user]);
 
-  const statusBadge = (status) => {
-    if (status === "on hold") return badges.onHold;
-    return badges[status] || badges.ongoing;
-  };
-
+  const statusBadge = (status) =>
+    status === "on hold" ? badges.onHold : badges[status] || badges.ongoing;
   const priorityBadge = (priority) => badges[priority] || badges.low;
-
-  const CustomDonutLabel = ({
-    cx,
-    cy,
-    midAngle,
-    innerRadius,
-    outerRadius,
-    percent,
-  }) => {
-    if (percent < 0.05) return null;
-    const RADIAN = Math.PI / 180;
-    const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
-    const x = cx + radius * Math.cos(-midAngle * RADIAN);
-    const y = cy + radius * Math.sin(-midAngle * RADIAN);
-    return (
-      <text
-        x={x}
-        y={y}
-        fill="white"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontSize={12}
-        fontWeight="600"
-      >
-        {`${(percent * 100).toFixed(0)}%`}
-      </text>
-    );
-  };
 
   return (
     <div style={layout.container}>
       <Navbar />
-
       <div style={layout.content}>
         <h2 style={styles.welcome}>Welcome back, {user?.name} </h2>
-
-        {/* Role badge */}
         <span
           style={user?.role === "admin" ? styles.badgeAdmin : styles.badgeUser}
         >
           {user?.role === "admin" ? "Administrator" : "User"}
         </span>
 
-        {/* Stats cards */}
+        {/* Stats */}
         <div style={styles.cards}>
-          <div
-            style={{ ...styles.card, cursor: "pointer" }}
-            onClick={() => navigate("/tasks")}
-          >
-            <h3 style={styles.cardNumber}>{stats.total}</h3>
-            <p style={styles.cardLabel}>Total Tasks</p>
-          </div>
-          <div
-            style={{ ...styles.card, cursor: "pointer" }}
-            onClick={() => navigate("/tasks", { state: { filter: "ongoing" } })}
-          >
-            <h3 style={styles.cardNumber}>{stats.ongoing}</h3>
-            <p style={styles.cardLabel}>Ongoing</p>
-          </div>
-          <div
-            style={{ ...styles.card, cursor: "pointer" }}
-            onClick={() => navigate("/tasks", { state: { filter: "closed" } })}
-          >
-            <h3 style={styles.cardNumber}>{stats.closed}</h3>
-            <p style={styles.cardLabel}>Closed</p>
-          </div>
-          <div
-            style={{ ...styles.card, cursor: "pointer" }}
-            onClick={() => navigate("/tasks", { state: { filter: "on hold" } })}
-          >
-            <h3 style={styles.cardNumber}>{stats.onHold}</h3>
-            <p style={styles.cardLabel}>On Hold</p>
-          </div>
+          {[
+            { label: "Total Tasks", value: stats.total, filter: null },
+            { label: "Ongoing", value: stats.ongoing, filter: "ongoing" },
+            { label: "Closed", value: stats.closed, filter: "closed" },
+            { label: "On Hold", value: stats.onHold, filter: "on hold" },
+          ].map(({ label, value, filter }) => (
+            <div
+              key={label}
+              style={{ ...styles.card, cursor: "pointer" }}
+              onClick={() =>
+                filter
+                  ? navigate("/tasks", { state: { filter } })
+                  : navigate("/tasks")
+              }
+            >
+              <h3 style={styles.cardNumber}>{value}</h3>
+              <p style={styles.cardLabel}>{label}</p>
+            </div>
+          ))}
         </div>
 
-        {/* Charts row */}
+        {/* Charts */}
         <div
           style={{
             display: "flex",
-            gap: "1.5rem",
-            marginTop: "1.5rem",
+            gap: "1rem",
             flexWrap: "wrap",
+            marginTop: "1.5rem",
           }}
         >
-          {/* Donut chart — status */}
-          <div
-            style={{
-              flex: 1,
-              minWidth: "280px",
-              backgroundColor: "#ffffff",
-              borderRadius: "12px",
-              border: "1px solid #e5e7eb",
-              padding: "1.25rem",
-            }}
-          >
-            <h3
-              style={{
-                margin: "0 0 1rem",
-                fontSize: "0.95rem",
-                fontWeight: "600",
-                color: "#111827",
-              }}
-            >
-              Tasks by Status
-            </h3>
-            <ResponsiveContainer width="100%" height={220}>
+          <ChartCard title="Tasks by Status">
+            <ResponsiveContainer width="100%" height={200}>
               <PieChart>
                 <Pie
                   data={statusData}
                   cx="50%"
                   cy="50%"
-                  innerRadius={55}
-                  outerRadius={85}
+                  innerRadius={50}
+                  outerRadius={78}
                   dataKey="value"
                   labelLine={false}
                   label={CustomDonutLabel}
                 >
-                  {statusData.map((entry, index) => (
-                    <Cell key={index} fill={entry.color} />
+                  {statusData.map((e, i) => (
+                    <Cell key={i} fill={e.color} />
                   ))}
                 </Pie>
-                <Tooltip formatter={(value, name) => [value, name]} />
+                <Tooltip formatter={(v, n) => [v, n]} />
                 <Legend iconType="circle" iconSize={10} />
               </PieChart>
             </ResponsiveContainer>
-          </div>
+          </ChartCard>
 
-          {/* Bar chart — priority */}
-          <div
-            style={{
-              flex: 1,
-              minWidth: "280px",
-              backgroundColor: "#ffffff",
-              borderRadius: "12px",
-              border: "1px solid #e5e7eb",
-              padding: "1.25rem",
-            }}
-          >
-            <h3
-              style={{
-                margin: "0 0 1rem",
-                fontSize: "0.95rem",
-                fontWeight: "600",
-                color: "#111827",
-              }}
-            >
-              Tasks by Priority
-            </h3>
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={priorityData} barSize={40}>
+          <ChartCard title="Tasks by Priority">
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={priorityData} barSize={36}>
                 <CartesianGrid
                   strokeDasharray="3 3"
                   vertical={false}
@@ -292,43 +261,47 @@ export default function Dashboard() {
                 />
                 <XAxis
                   dataKey="name"
-                  tick={{ fontSize: 13, fill: "#6b7280" }}
+                  tick={{ fontSize: 12, fill: "#6b7280" }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fontSize: 12, fill: "#6b7280" }}
+                  tick={{ fontSize: 11, fill: "#6b7280" }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip cursor={{ fill: "#f9fafb" }} />
                 <Bar dataKey="value" name="Tasks" radius={[6, 6, 0, 0]}>
-                  {priorityData.map((entry, index) => (
-                    <Cell key={index} fill={entry.color} />
+                  {priorityData.map((e, i) => (
+                    <Cell key={i} fill={e.color} />
                   ))}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </ChartCard>
 
           {user?.role === "admin" && (
-            <div style={{
-              flex: 1,
-              minWidth: "280px",
-              backgroundColor: "#ffffff",
-              borderRadius: "12px",
-              border: "1px solid #e5e7eb",
-              padding: "1.25rem",
-            }}>
-              <h3 style={{ margin: "0 0 1rem", fontSize: "0.95rem", fontWeight: "600", color: "#111827" }}>
-                Tasks by Shift
-              </h3>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={shiftData} barSize={40}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
-                  <XAxis dataKey="name" tick={{ fontSize: 13, fill: "#6b7280" }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} />
+            <ChartCard title="Tasks by Shift">
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart data={shiftData} barSize={36}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#f3f4f6"
+                  />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 12, fill: "#6b7280" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fontSize: 11, fill: "#6b7280" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
                   <Tooltip cursor={{ fill: "#f9fafb" }} />
                   <Bar dataKey="value" name="Tasks" radius={[6, 6, 0, 0]}>
                     <Cell fill="#87e6f9" />
@@ -337,33 +310,13 @@ export default function Dashboard() {
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
-            </div>
+            </ChartCard>
           )}
 
-          {/* Bar chart — assignee workload (admin only) */}
           {user?.role === "admin" && assigneeData.length > 0 && (
-            <div
-              style={{
-                flex: 1,
-                minWidth: "280px",
-                backgroundColor: "#ffffff",
-                borderRadius: "12px",
-                border: "1px solid #e5e7eb",
-                padding: "1.25rem",
-              }}
-            >
-              <h3
-                style={{
-                  margin: "0 0 1rem",
-                  fontSize: "0.95rem",
-                  fontWeight: "600",
-                  color: "#111827",
-                }}
-              >
-                Tasks per Assignee
-              </h3>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={assigneeData} barSize={40}>
+            <ChartCard title="Tasks per Assignee" wide>
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart data={assigneeData} barSize={36}>
                   <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
@@ -371,13 +324,13 @@ export default function Dashboard() {
                   />
                   <XAxis
                     dataKey="name"
-                    tick={{ fontSize: 13, fill: "#6b7280" }}
+                    tick={{ fontSize: 11, fill: "#6b7280" }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
                     allowDecimals={false}
-                    tick={{ fontSize: 12, fill: "#6b7280" }}
+                    tick={{ fontSize: 11, fill: "#6b7280" }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -390,11 +343,11 @@ export default function Dashboard() {
                   />
                 </BarChart>
               </ResponsiveContainer>
-            </div>
+            </ChartCard>
           )}
         </div>
 
-        {/* Admin only section */}
+        {/* Admin section */}
         {user?.role === "admin" && (
           <div style={{ ...styles.adminSection, marginTop: "1.5rem" }}>
             <h3 style={styles.adminTitle}>Admin Panel</h3>
@@ -410,7 +363,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* My Tasks — users only */}
+        {/* My Tasks */}
         {user?.role !== "admin" && (
           <div style={{ ...styles.tasksSection, marginTop: "1.5rem" }}>
             <div style={styles.taskHeader}>
@@ -422,7 +375,6 @@ export default function Dashboard() {
                 View All Tasks
               </button>
             </div>
-
             {myTasks.length === 0 ? (
               <p style={styles.noTasks}>No tasks assigned to you yet.</p>
             ) : (
@@ -447,6 +399,8 @@ export default function Dashboard() {
                       padding: "0.75rem 1rem",
                       cursor: "pointer",
                       transition: "box-shadow 0.2s",
+                      flexWrap: "wrap",
+                      gap: "0.5rem",
                     }}
                     onMouseEnter={(e) =>
                       (e.currentTarget.style.boxShadow =
@@ -456,13 +410,14 @@ export default function Dashboard() {
                       (e.currentTarget.style.boxShadow = "none")
                     }
                   >
-                    <div>
+                    <div style={{ minWidth: 0 }}>
                       <p
                         style={{
                           margin: 0,
                           fontWeight: "600",
                           color: "#111827",
                           fontSize: "0.95rem",
+                          wordBreak: "break-word",
                         }}
                       >
                         {task.title}
@@ -483,6 +438,7 @@ export default function Dashboard() {
                         display: "flex",
                         gap: "0.4rem",
                         alignItems: "center",
+                        flexShrink: 0,
                       }}
                     >
                       <span style={priorityBadge(task.priority)}>

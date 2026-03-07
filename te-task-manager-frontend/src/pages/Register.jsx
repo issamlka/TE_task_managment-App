@@ -11,30 +11,27 @@ export default function Register() {
   const [confirmPassword, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
   const { register } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
     }
-
     setLoading(true);
     try {
       await register(name, email, password);
       navigate("/dashboard");
     } catch (err) {
       const errors = err.response?.data?.errors;
-      if (errors) {
-        setError(Object.values(errors)[0][0]);
-      } else {
-        setError("Registration failed. Please try again.");
-      }
+      setError(
+        errors
+          ? Object.values(errors)[0][0]
+          : "Registration failed. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -58,7 +55,7 @@ export default function Register() {
         />
         <h3 style={styles.title}>Task Manager</h3>
       </div>
-      <p style={styles.subtitle}>create your account</p>
+      <p style={styles.subtitle}>Create your account</p>
 
       {error && <p style={styles.error}>{error}</p>}
 
@@ -74,7 +71,6 @@ export default function Register() {
             required
           />
         </div>
-
         <div style={styles.field}>
           <label style={styles.label}>Email address</label>
           <input
@@ -86,7 +82,6 @@ export default function Register() {
             required
           />
         </div>
-
         <div style={styles.field}>
           <label style={styles.label}>Password</label>
           <input
@@ -98,7 +93,6 @@ export default function Register() {
             required
           />
         </div>
-
         <div style={styles.field}>
           <label style={styles.label}>Confirm Password</label>
           <input
@@ -110,7 +104,6 @@ export default function Register() {
             required
           />
         </div>
-
         <button type="submit" style={styles.button} disabled={loading}>
           {loading ? "Creating account..." : "Register"}
         </button>

@@ -2,18 +2,18 @@ export const taskListStyles = {
   empty: {
     textAlign: "center",
     color: "#cbcbcb",
-    padding: "4rem",
+    padding: "3rem 1rem",
     backgroundColor: "#ffffff",
     borderRadius: "8px",
     boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-    fontSize: "1.5rem",
+    fontSize: "1.2rem",
     maxWidth: "600px",
     margin: "2rem auto",
   },
   table: {
     width: "100%",
     borderCollapse: "collapse",
-    minWidth: "1100px",
+    minWidth: "900px",
   },
   loadingText: {
     textAlign: "center",

@@ -3,9 +3,17 @@ import theme from "../theme";
 // ─── Layout ───────────────────────────────────────────────
 export const layout = {
   container: { minHeight: "100vh", backgroundColor: "#f3f4f6" },
-  content: { padding: "2rem", maxWidth: "1200px", margin: "0 auto" },
-  contentWide: { padding: "2rem", maxWidth: "1400px", margin: "0 auto" },
-  contentNarrow: { padding: "2rem", maxWidth: "900px", margin: "0 auto" },
+  content: { padding: "1rem 1rem 2rem", maxWidth: "1200px", margin: "0 auto" },
+  contentWide: {
+    padding: "1rem 1rem 2rem",
+    maxWidth: "1400px",
+    margin: "0 auto",
+  },
+  contentNarrow: {
+    padding: "1rem 1rem 2rem",
+    maxWidth: "900px",
+    margin: "0 auto",
+  },
 };
 
 // ─── Typography ───────────────────────────────────────────
@@ -38,7 +46,7 @@ export const feedback = {
 
 // ─── Form ─────────────────────────────────────────────────
 export const form = {
-  field: { marginBottom: "1rem", flex: 1 },
+  field: { marginBottom: "1rem", flex: 1, minWidth: 0 },
   label: {
     display: "block",
     marginBottom: "0.5rem",
@@ -79,7 +87,13 @@ export const form = {
     minHeight: "100px",
     boxSizing: "border-box",
   },
-  row: { display: "flex", gap: "1rem", marginBottom: "0" },
+  // row wraps on mobile
+  row: {
+    display: "flex",
+    gap: "1rem",
+    marginBottom: "0",
+    flexWrap: "wrap",
+  },
   formError: {
     backgroundColor: "#fee2e2",
     color: "#dc2626",
@@ -101,6 +115,7 @@ export const buttons = {
     cursor: "pointer",
     fontSize: "0.9rem",
     fontWeight: "500",
+    whiteSpace: "nowrap",
   },
   cancel: {
     backgroundColor: "#f3f4f6",
@@ -116,10 +131,10 @@ export const buttons = {
     backgroundColor: "#ffffff",
     color: "#374151",
     border: "1px solid #d1d5db",
-    padding: "0.75rem 1.5rem",
+    padding: "0.6rem 1.25rem",
     borderRadius: "4px",
     cursor: "pointer",
-    fontSize: "1rem",
+    fontSize: "0.95rem",
   },
   edit: {
     backgroundColor: "#fef3c7",
@@ -129,6 +144,7 @@ export const buttons = {
     borderRadius: "4px",
     cursor: "pointer",
     fontSize: "0.8rem",
+    whiteSpace: "nowrap",
   },
   delete: {
     backgroundColor: "#fee2e2",
@@ -138,6 +154,7 @@ export const buttons = {
     borderRadius: "4px",
     cursor: "pointer",
     fontSize: "0.8rem",
+    whiteSpace: "nowrap",
   },
   view: {
     backgroundColor: "#e0f2fe",
@@ -147,6 +164,7 @@ export const buttons = {
     borderRadius: "4px",
     cursor: "pointer",
     fontSize: "0.8rem",
+    whiteSpace: "nowrap",
   },
 };
 
@@ -157,6 +175,7 @@ const badgeBase = {
   fontSize: "0.75rem",
   fontWeight: "600",
   display: "inline-block",
+  whiteSpace: "nowrap",
 };
 
 export const badges = {
@@ -165,7 +184,7 @@ export const badges = {
   medium: { ...badgeBase, backgroundColor: "#62bcb4", color: "#ffffff" },
   low: { ...badgeBase, backgroundColor: "#a4a4a4", color: "#ffffff" },
   closed: { ...badgeBase, backgroundColor: "#16a34a", color: "#ffffff" },
-  onHold: { ...badgeBase, backgroundColor: "#58a1e9", color: "#ffffff " },
+  onHold: { ...badgeBase, backgroundColor: "#58a1e9", color: "#ffffff" },
   admin: { ...badgeBase, backgroundColor: "#fef3c7", color: "#d97706" },
   user: { ...badgeBase, backgroundColor: "#dbeafe", color: "#2563eb" },
   shiftMorning: { ...badgeBase, backgroundColor: "#87e6f9", color: "#0e7490" },
@@ -197,14 +216,17 @@ export const tableStyles = {
     backgroundColor: "#ffffff",
     borderRadius: "8px",
     boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-    overflow: "hidden",
+    overflowX: "auto",
+    WebkitOverflowScrolling: "touch",
   },
   toolbar: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "1rem 1.5rem",
+    padding: "0.75rem 1rem",
     borderBottom: "1px solid #ebe5e5",
+    flexWrap: "wrap",
+    gap: "0.75rem",
   },
   count: { fontSize: "0.9rem", color: theme.dark },
   searchInput: {
@@ -214,7 +236,8 @@ export const tableStyles = {
     border: "1px solid #d1d5db",
     borderRadius: "4px",
     fontSize: "0.9rem",
-    width: "300px",
+    width: "100%",
+    maxWidth: "300px",
     boxSizing: "border-box",
     outline: "none",
   },
@@ -231,7 +254,7 @@ export const tableStyles = {
   },
   thCenter: {
     textAlign: "center",
-    padding: "0.75rem 1rem",
+    padding: "0.75rem 0.6rem",
     fontSize: "0.85rem",
     fontWeight: "600",
     color: "#374151",
@@ -241,7 +264,7 @@ export const tableStyles = {
   row: { borderBottom: "1px solid #f3f4f6" },
   td: { padding: "0.75rem 1rem", color: "#374151", fontSize: "0.9rem" },
   tdCenter: {
-    padding: "0.75rem 1rem",
+    padding: "0.6rem",
     color: "#374151",
     fontSize: "0.9rem",
     verticalAlign: "middle",
@@ -259,12 +282,13 @@ export const paginationStyles = {
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
-    gap: "0.5rem",
-    padding: "1rem",
+    gap: "0.4rem",
+    padding: "0.75rem 1rem",
     borderTop: "1px solid #ebe5e5",
+    flexWrap: "wrap",
   },
   btn: {
-    padding: "0.4rem 0.75rem",
+    padding: "0.4rem 0.65rem",
     border: "1px solid #d1d5db",
     borderRadius: "4px",
     backgroundColor: "#ffffff",
@@ -287,12 +311,13 @@ export const modalStyles = {
     justifyContent: "center",
     alignItems: "center",
     zIndex: 1000,
+    padding: "1rem",
   },
   box: {
     backgroundColor: "#ffffff",
     borderRadius: "8px",
-    padding: "2rem",
-    width: "90%",
+    padding: "1.5rem",
+    width: "100%",
     maxWidth: "600px",
     maxHeight: "90vh",
     overflowY: "auto",
@@ -301,14 +326,16 @@ export const modalStyles = {
   boxSmall: {
     backgroundColor: "#ffffff",
     borderRadius: "8px",
-    padding: "2rem",
+    padding: "1.5rem",
     width: "100%",
     maxWidth: "480px",
+    maxHeight: "90vh",
+    overflowY: "auto",
     boxShadow: "0 20px 60px rgba(0,0,0,0.3)",
   },
   title: {
     margin: "0 0 1.5rem 0",
-    fontSize: "1.5rem",
+    fontSize: "1.3rem",
     fontWeight: "600",
     color: theme.primary,
   },
@@ -317,6 +344,7 @@ export const modalStyles = {
     gap: "1rem",
     justifyContent: "flex-end",
     marginTop: "2rem",
+    flexWrap: "wrap",
   },
 };
 
@@ -327,11 +355,15 @@ export const pageHeader = {
     justifyContent: "space-between",
     alignItems: "flex-start",
     marginBottom: "1.5rem",
+    flexWrap: "wrap",
+    gap: "0.75rem",
   },
   wrapperCenter: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: "1.5rem",
+    flexWrap: "wrap",
+    gap: "0.75rem",
   },
 };
