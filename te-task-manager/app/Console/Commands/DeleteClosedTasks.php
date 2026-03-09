@@ -15,7 +15,7 @@ class DeleteClosedTasks extends Command
     public function handle()
     {
         $tasks = Task::where('status', 'closed')
-            ->where('closed_at', '<=', Carbon::now()->subDays(1))
+            ->where('closed_at', '<=', Carbon::now()->subDays(7))
             ->get();
 
         foreach ($tasks as $task) {
