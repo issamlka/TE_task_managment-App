@@ -1,0 +1,153 @@
+# docker-compose.yml — TE Task Manager
+# Run with: docker compose --env-file .env.docker up -d
+
+services:
+  # DATABASE
+  db:
+    image: mariadb:10.4.32
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Set it in .env.docker}
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-tedatabase}
+      MARIADB_USER: ${MARIADB_USER:?Set it in .env.docker}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?Set it in .env.docker}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    ports:
+      - "127.0.0.1:3307:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  # LARAVEL APP
+  app:
+    build:
+      context: ./te-task-manager
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./te-task-manager/.env
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8001
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: ${MARIADB_DATABASE:-tedatabase}
+      DB_USERNAME: ${MARIADB_USER:?Set it in .env.docker}
+      DB_PASSWORD: ${MARIADB_PASSWORD:?Set it in .env.docker}
+      QUEUE_CONNECTION: database
+      MAIL_MAILER: "${MAIL_MAILER:-smtp}"
+      MAIL_SCHEME: "${MAIL_SCHEME:-smtps}"
+      MAIL_HOST: "${MAIL_HOST:-smtp.gmail.com}"
+      MAIL_PORT: "${MAIL_PORT:-465}"
+      MAIL_USERNAME: "${MAIL_USERNAME:-}"
+      MAIL_PASSWORD: "${MAIL_PASSWORD:-}"
+      MAIL_ENCRYPTION: ""
+      MAIL_FROM_ADDRESS: "${MAIL_FROM_ADDRESS:-issamel.ik24@gmail.com}"
+      MAIL_FROM_NAME: "${MAIL_FROM_NAME:-TE Task Manager}"
+    volumes:
+      - laravel_storage:/var/www/html/storage
+    ports:
+      - "127.0.0.1:8001:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  # QUEUE WORKER
+  queue:
+    build:
+      context: ./te-task-manager
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: php artisan queue:work --sleep=3 --tries=3 --timeout=60
+    env_file:
+      - ./te-task-manager/.env
+    environment:
+      APP_ENV: local
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: ${MARIADB_DATABASE:-tedatabase}
+      DB_USERNAME: ${MARIADB_USER:?Set it in .env.docker}
+      DB_PASSWORD: ${MARIADB_PASSWORD:?Set it in .env.docker}
+      QUEUE_CONNECTION: database
+      MAIL_MAILER: "${MAIL_MAILER:-smtp}"
+      MAIL_SCHEME: "${MAIL_SCHEME:-smtps}"
+      MAIL_HOST: "${MAIL_HOST:-smtp.gmail.com}"
+      MAIL_PORT: "${MAIL_PORT:-465}"
+      MAIL_USERNAME: "${MAIL_USERNAME:-}"
+      MAIL_PASSWORD: "${MAIL_PASSWORD:-}"
+      MAIL_ENCRYPTION: ""
+      MAIL_FROM_ADDRESS: "${MAIL_FROM_ADDRESS:-issamel.ik24@gmail.com}"
+      MAIL_FROM_NAME: "${MAIL_FROM_NAME:-TE Task Manager}"
+    volumes:
+      - laravel_storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  # SCHEDULER
+  scheduler:
+    build:
+      context: ./te-task-manager
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: php artisan schedule:work
+    env_file:
+      - ./te-task-manager/.env
+    environment:
+      APP_ENV: local
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: ${MARIADB_DATABASE:-tedatabase}
+      DB_USERNAME: ${MARIADB_USER:?Set it in .env.docker}
+      DB_PASSWORD: ${MARIADB_PASSWORD:?Set it in .env.docker}
+      QUEUE_CONNECTION: database
+      MAIL_MAILER: "${MAIL_MAILER:-smtp}"
+      MAIL_SCHEME: "${MAIL_SCHEME:-smtps}"
+      MAIL_HOST: "${MAIL_HOST:-smtp.gmail.com}"
+      MAIL_PORT: "${MAIL_PORT:-465}"
+      MAIL_USERNAME: "${MAIL_USERNAME:-}"
+      MAIL_PASSWORD: "${MAIL_PASSWORD:-}"
+      MAIL_ENCRYPTION: ""
+      MAIL_FROM_ADDRESS: "${MAIL_FROM_ADDRESS:-issamel.ik24@gmail.com}"
+      MAIL_FROM_NAME: "${MAIL_FROM_NAME:-TE Task Manager}"
+    volumes:
+      - laravel_storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  # REACT FRONTEND
+  frontend:
+    build:
+      context: ./te-task-manager-frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - app
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  mariadb_data:
+  laravel_storage:

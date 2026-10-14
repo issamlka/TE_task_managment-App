@@ -1,0 +1,45 @@
+import theme from "../theme";
+
+export const navbarStyles = {
+  navbar: {
+    backgroundColor: theme.primary,
+    padding: "0.75rem 1.5rem",
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    position: "sticky",
+    top: 0,
+    zIndex: 999,
+    boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+    flexWrap: "wrap",
+    gap: "0.5rem",
+  },
+  navTitle: { color: "#ffffff", margin: 0, fontSize: "1.1rem" },
+  navRight: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    flexWrap: "wrap",
+  },
+  navUser: { color: "#ffffff", fontSize: "0.85rem", opacity: 0.9 },
+  navButton: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    border: "none",
+    padding: "0.4rem 1rem",
+    borderRadius: "4px",
+    cursor: "pointer",
+    fontSize: "0.9rem",
+    transition: "background-color 0.3s ease",
+  },
+  logoutButton: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    border: "none",
+    padding: "0.4rem 1rem",
+    borderRadius: "4px",
+    cursor: "pointer",
+    fontSize: "0.9rem",
+    transition: "background-color 0.3s ease",
+  },
+};

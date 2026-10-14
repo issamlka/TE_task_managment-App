@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TE Task Manager</title>
+    <link rel="icon" type="image/png" href="/assets/images/logo.png" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <style>
+    body {
+      margin: 0;
+      background-color: #ffffff;
+    }
+    * {
+      font-family: "Poppins", sans-serif;
+    }
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0px 1000px #ffffff inset;
+      box-shadow: 0 0 0px 1000px #ffffff inset;
+      -webkit-text-fill-color: #111827;
+      transition: background-color 5000s ease-in-out 0s;
+    }
+    .btn-primary {
+      background-color: #ec5a1b !important;
+      border-color: #ec5a1b !important;
+    }
+
+    .btn-primary:hover {
+      background-color: #d44c14 !important;
+      border-color: #d44c14 !important;
+    }
+  </style>
+  <body data-sidebar="hidden">
+    <div id="root"></div>
+
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
